@@ -1,0 +1,134 @@
+# Spec Format Reference
+# File: .specs/features/NNN-slug.yaml
+#
+# Fields appear progressively based on feature complexity.
+# Copy relevant sections when writing a new spec.
+
+# --- CORE FIELDS (always present) ---
+
+id: <N>
+feature_id: <N>  # Links to Feature ID in product.yaml
+slug: <feature-slug>
+status: planned  # planned | in-progress | done | revised | deferred | cut
+
+problem: >
+  1-2 sentences on what's broken or missing.
+
+existing_context:
+  - Key files, patterns, and constraints discovered during exploration.
+
+acceptance_criteria:
+  - id: AC-1
+    title: <Title>
+    given: <precondition>
+    when: <action>
+    then: <expected result>
+    test: <test_function_name>
+    # For UI features: AC must describe the UI interaction and expected result.
+    # Example: given: "user is on dashboard", when: "user clicks Export button",
+    # then: "CSV file downloads with current month's data"
+
+# --- OPTIONAL FIELDS (add only when the feature needs them) ---
+
+# Entity definitions — when the feature creates or depends on data models
+entities:
+  creates:
+    EntityName:
+      field_name: "type:modifiers"  # e.g., "uuid:pk", "string:enum(a,b)", "int", "ts", "uuid:fk:OtherEntity:idx"
+  requires: [ExistingEntity]
+
+# Hard constraints — when there are must-do or must-not-do rules
+must:
+  - "rule-id: description"
+never:
+  - "rule-id: description"
+
+# API/DB contracts — when the feature involves endpoints or database changes
+contracts:
+  api:
+    "METHOD /path":
+      req: { body: { field: "type:required" } }
+      res: { status: 201, body: { field: type } }
+      err: [E400, E401]
+  database:
+    table_name:
+      indexes: [idx_field]
+      uniques: [unique_field]
+
+# Error codes — when the feature defines specific error responses
+errors:
+  E400: "Description with {placeholder}"
+
+# Examples — when contracts or logic are complex enough to need concrete cases
+examples:
+  core_flows:
+    - scenario: <description>
+      in: { field: value }
+      out: { field: value }
+  edge_cases:
+    - scenario: <description>
+      in: { field: value }
+      err: "E400: message"
+
+# Design — required for UI features, same format whether design is provided or AI-designed
+# All components must map to entries in .specs/design-system.yaml
+design:
+  source: none | provided     # "provided" = external design exists, "none" = AI designed
+  references:                  # design files from any source (Figma export, screenshot, mockup, etc.)
+    - path: .specs/designs/NNN-description.png
+      description: <what this shows>
+  wireframe: |
+    [Screen: ScreenName]
+    ASCII layout showing component hierarchy and placement.
+    Annotate with interaction notes.
+    # Example:
+    # ┌─ Header ──────────────────────────┐
+    # │ Logo    Nav: Home | Settings  [Avatar ▼] │
+    # ├─ Main ────────────────────────────┤
+    # │ ┌─ Cards (3x) ─────────────────┐ │
+    # │ │ [Metric] [Metric] [Metric]   │ │
+    # │ ├─ Table ──────────────────────┤ │
+    # │ │ [sortable cols] [pagination] │ │
+    # │ └─────────────────────────────┘ │
+    # └───────────────────────────────────┘
+  components:
+    - name: ComponentName         # must match name in .specs/design-system.yaml
+      type: new | existing | extend  # new = adding to design system, existing = reuse, extend = add variant
+      purpose: <what it does in this feature>
+      source: <file path if existing/extend>
+  interaction_notes:
+    - trigger: "Submit form"
+      feedback: "Button shows spinner, success toast on complete"
+      error: "Inline field errors, toast for server errors"
+      empty_state: null
+      ai_added: false            # true if AI filled this in (not in original design)
+    - trigger: "Load dashboard"
+      feedback: "Skeleton placeholders while loading"
+      error: "Error banner with retry button"
+      empty_state: "Illustration + 'No data yet' with CTA"
+      ai_added: true
+
+# Unresolved questions — when business logic is ambiguous
+unclear:
+  - question: "<question>"
+    type: business  # business | technical
+    status: active  # active | resolved
+
+# Performance targets — when there are specific performance requirements
+metrics:
+  p95_ms: 200
+
+# Progress tracking — updated during implementation
+progress:
+  AC-1: done
+  AC-2: in-progress
+
+# File structure — when the feature has non-obvious file organization
+file_structure:
+  src/path/:
+    - file.ts
+
+# Test verification — files written during V2 to verify AC scenarios
+# May be absorbed into regression scenarios during Integration Check
+# Scenario coverage is tracked in .specs/regression-scenarios.yaml (single source of truth)
+test_verification_files: []  # e.g., ["tests/e2e/features/001-auth.spec.ts"]

@@ -1,0 +1,141 @@
+id: 1
+feature_id: 1
+slug: 001-data-models
+status: done
+problem: 'The story engine needs validated data models for all world entities (characters, locations, factions, events, items,
+  secrets) plus graph node/edge types and event log types. Without these, no other component can operate.
+
+  '
+existing_context: []
+acceptance_criteria:
+- id: AC-1
+  title: Character model validates required fields
+  given: a character dict with name, traits, emotional_state, and location_id
+  when: validating with the Character model
+  then: returns a valid Character instance with all fields typed correctly
+  test: test_character_model_validates
+- id: AC-2
+  title: Location model with connections
+  given: a location dict with name, description, and connected_location_ids
+  when: validating with the Location model
+  then: returns a valid Location instance; connected_location_ids is a list of strings
+  test: test_location_model_validates
+- id: AC-3
+  title: Faction model with members
+  given: a faction dict with name, description, and member_ids
+  when: validating with the Faction model
+  then: returns a valid Faction instance with member_ids as a list of strings
+  test: test_faction_model_validates
+- id: AC-4
+  title: WorldEvent model with participants and consequences
+  given: an event dict with type, description, timestamp, participant_ids, and location_id
+  when: validating with the WorldEvent model
+  then: returns a valid WorldEvent instance with timestamp as datetime
+  test: test_world_event_model_validates
+- id: AC-5
+  title: Secret model with knowledge tracking
+  given: a secret dict with content, known_by character IDs, and visibility level
+  when: validating with the Secret model
+  then: returns a valid Secret with known_by as a set of character IDs
+  test: test_secret_model_validates
+- id: AC-6
+  title: Relationship model with typed edges
+  given: a relationship dict with source_id, target_id, type (LOVES/HATES/KNOWS/etc), and intensity
+  when: validating with the Relationship model
+  then: returns a valid Relationship; type is a RelationshipType enum; intensity is 0.0-1.0
+  test: test_relationship_model_validates
+- id: AC-7
+  title: Item model
+  given: an item dict with name, description, owner_id, and location_id
+  when: validating with the Item model
+  then: returns a valid Item instance
+  test: test_item_model_validates
+- id: AC-8
+  title: Graph node/edge type enums
+  given: the NodeType and EdgeType enums
+  when: checking their values
+  then: NodeType includes CHARACTER, LOCATION, FACTION, EVENT, ITEM, SECRET; EdgeType includes KNOWS, LOVES, HATES, MEMBER_OF,
+    LOCATED_AT, OWNS, WITNESSED
+  test: test_graph_type_enums
+- id: AC-9
+  title: Event log event types
+  given: the EventType enum and StoryEvent model
+  when: creating a StoryEvent with type=scene_occurred, data payload, and timestamp
+  then: returns a valid StoryEvent; EventType includes world_created, character_born, scene_occurred, relationship_changed,
+    knowledge_gained, location_changed, item_transferred
+  test: test_event_types
+- id: AC-10
+  title: Round-trip serialization (JSON)
+  given: any model instance (Character, Location, etc.)
+  when: serializing to JSON and deserializing back
+  then: the round-tripped instance equals the original
+  test: test_roundtrip_serialization
+entities:
+  creates:
+    Character:
+      id: str:pk
+      name: str:required
+      traits: list[str]
+      emotional_state: str
+      location_id: str:fk:Location:idx
+      backstory: str
+      goals: list[str]
+      voice_style: str
+    Location:
+      id: str:pk
+      name: str:required
+      description: str
+      region: str
+      connected_location_ids: list[str]
+    Faction:
+      id: str:pk
+      name: str:required
+      description: str
+      member_ids: list[str]
+      goals: list[str]
+    WorldEvent:
+      id: str:pk
+      type: str:enum(political,battle,ceremony,discovery,betrayal,natural)
+      description: str:required
+      timestamp: datetime
+      participant_ids: list[str]
+      location_id: str:fk:Location
+      consequences: list[str]
+    Item:
+      id: str:pk
+      name: str:required
+      description: str
+      owner_id: str:fk:Character
+      location_id: str:fk:Location
+    Secret:
+      id: str:pk
+      content: str:required
+      known_by: set[str]
+      visibility: str:enum(hidden,rumor,public)
+    Relationship:
+      id: str:pk
+      source_id: str:fk:Character:required
+      target_id: str:fk:Character:required
+      type: str:enum(KNOWS,LOVES,HATES,ALLIES,RIVALS,MENTORS,SERVES,FEARS)
+      intensity: float:range(0,1)
+      description: str
+  requires: []
+must:
+- 'all-pydantic: Every model must be a Pydantic BaseModel with strict validation'
+- 'id-format: All IDs are strings (slugs or UUIDs), not integers'
+- 'immutable-events: StoryEvent model must be frozen (immutable after creation)'
+never:
+- 'no-any: No ''Any'' types in model definitions'
+- 'no-optional-required: Required fields must not have Optional type'
+file_structure:
+  src/niknovel/models/:
+  - character.py
+  - location.py
+  - faction.py
+  - event.py
+  - item.py
+  - secret.py
+  - relationship.py
+  - graph_types.py
+  - event_types.py
+  - __init__.py

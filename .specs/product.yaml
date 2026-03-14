@@ -1,0 +1,204 @@
+name: NikNovel
+next_feature_id: 9
+next_spec_id: 9
+architecture:
+  stack:
+  - python3.12
+  - click
+  - networkx
+  - pydantic-v2
+  - pytest
+  - mypy
+  structure: single
+  key_decisions:
+  - Hybrid Knowledge Graph + Event Sourcing (Approach C+D)
+  - NetworkX for prototype graph store (swap to Neo4j later)
+  - JSONL append-only event log (swap to proper event store later)
+  - 'Swappable AI provider: ClaudeCode CLI / Anthropic API / Mock'
+  - '2 API calls per scene: generate prose + extract state changes'
+  - YAML authoring layer for human-editable world creation
+features:
+- id: 1
+  name: Data Models & Graph Schema
+  description: 'Pydantic models for all world entities (Character, Location, Faction, Event, Item, Secret). Graph node/edge
+    type definitions. Event type definitions for the event log.
+
+    '
+  status: done
+  dependencies: []
+  entities:
+    creates:
+    - Character
+    - Location
+    - Faction
+    - WorldEvent
+    - Item
+    - Secret
+    - Relationship
+    requires: []
+  specs:
+  - id: 1
+    slug: 001-data-models
+    title: Data Models & Graph Schema
+    status: done
+- id: 2
+  name: World Authoring & Graph Import
+  description: 'YAML-based world authoring format. Parse YAML files into a NetworkX knowledge graph. Support world.yaml, characters/*.yaml,
+    locations/*.yaml, factions/*.yaml, timeline.yaml.
+
+    '
+  status: done
+  dependencies:
+  - 1
+  entities:
+    creates:
+    - WorldGraph
+    requires:
+    - Character
+    - Location
+    - Faction
+    - WorldEvent
+    - Item
+    - Secret
+    - Relationship
+  specs:
+  - id: 2
+    slug: 002-world-authoring
+    title: World Authoring & Graph Import
+    status: done
+- id: 3
+  name: Event Store
+  description: 'Append-only JSONL event log. Write events, read with filters (by character, location, time range, type). Snapshot
+    support for fast replay.
+
+    '
+  status: done
+  dependencies:
+  - 1
+  entities:
+    creates:
+    - EventLog
+    - EventSnapshot
+    requires:
+    - WorldEvent
+  specs:
+  - id: 3
+    slug: 003-event-store
+    title: Event Store
+    status: done
+- id: 4
+  name: Context Assembly
+  description: 'Graph-based context assembler. Query graph for entities within N hops. Query events for recent history. Filter
+    by POV character knowledge. Apply token budget. Compose structured prompt.
+
+    '
+  status: done
+  dependencies:
+  - 2
+  - 3
+  entities:
+    creates:
+    - AssembledContext
+    requires:
+    - WorldGraph
+    - EventLog
+    - Character
+    - Location
+  specs:
+  - id: 4
+    slug: 004-context-assembly
+    title: Graph-Based Context Assembly
+    status: done
+- id: 5
+  name: AI Provider & Story Generator
+  description: 'Swappable AI provider abstraction (Protocol). Three implementations: ClaudeCodeProvider (subprocess CLI),
+    AnthropicAPIProvider (SDK), MockProvider (testing). Story generator that takes assembled context and produces prose.
+
+    '
+  status: done
+  dependencies:
+  - 4
+  entities:
+    creates:
+    - AIProvider
+    - GenerateResult
+    requires:
+    - AssembledContext
+  specs:
+  - id: 5
+    slug: 005-ai-provider
+    title: AI Provider & Story Generator
+    status: done
+- id: 6
+  name: State Propagator
+  description: 'Extract state changes from generated prose via structured AI output. Decompose into events. Append to event
+    log. Update knowledge graph. Validate before commit.
+
+    '
+  status: done
+  dependencies:
+  - 3
+  - 5
+  entities:
+    creates:
+    - StateChange
+    requires:
+    - EventLog
+    - AIProvider
+    - WorldGraph
+  specs:
+  - id: 6
+    slug: 006-state-propagator
+    title: State Propagator
+    status: done
+- id: 7
+  name: Quality Evaluator
+  description: 'Structural prose checks (dialogue ratio, sensory detail, word count). Consistency checks (no knowledge leaks
+    cross-ref with graph). Optional LLM-as-judge scoring.
+
+    '
+  status: done
+  dependencies:
+  - 5
+  entities:
+    creates:
+    - QualityReport
+    requires:
+    - AIProvider
+    - AssembledContext
+    - WorldGraph
+  specs:
+  - id: 7
+    slug: 007-quality-evaluator
+    title: Quality Evaluator
+    status: done
+- id: 8
+  name: CLI Interface
+  description: 'Click-based CLI: init, play, context (debug), graph (dump), history, evaluate. Interactive play loop with
+    user input.
+
+    '
+  status: done
+  dependencies:
+  - 1
+  - 2
+  - 3
+  - 4
+  - 5
+  - 6
+  - 7
+  entities:
+    creates: []
+    requires:
+    - WorldGraph
+    - EventLog
+    - AssembledContext
+    - AIProvider
+    - StateChange
+    - QualityReport
+  specs:
+  - id: 8
+    slug: 008-cli-interface
+    title: CLI Interface
+    status: done
+last_updated: '2026-03-14'

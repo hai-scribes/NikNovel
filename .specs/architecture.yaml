@@ -1,0 +1,77 @@
+structure:
+  root: src/niknovel/
+  layers:
+    models:
+      path: src/niknovel/models/
+      contains: [entities, value-objects, enums, type-definitions]
+      imports: []
+    graph:
+      path: src/niknovel/graph/
+      contains: [graph-store, graph-queries, graph-import]
+      imports: [models]
+    events:
+      path: src/niknovel/events/
+      contains: [event-store, event-types, snapshots]
+      imports: [models]
+    engine:
+      path: src/niknovel/engine/
+      contains: [context-assembler, ai-providers, story-generator, state-propagator, quality-evaluator]
+      imports: [models, graph, events]
+    cli:
+      path: src/niknovel/cli/
+      contains: [commands, formatters]
+      imports: [models, graph, events, engine]
+
+conventions:
+  model:
+    files:
+      - "src/niknovel/models/{name}.py"
+    done_criteria:
+      - Pydantic model with all fields from spec
+      - Validation rules
+      - JSON/YAML serialization round-trip
+      - Unit tests
+
+  graph_component:
+    files:
+      - "src/niknovel/graph/{name}.py"
+    done_criteria:
+      - NetworkX integration
+      - Query methods with type hints
+      - Unit tests
+
+  engine_component:
+    files:
+      - "src/niknovel/engine/{name}.py"
+    done_criteria:
+      - Protocol or implementation
+      - Integration with graph/events layers
+      - Unit tests with MockProvider
+
+  cli_command:
+    files:
+      - "src/niknovel/cli/{name}.py"
+    done_criteria:
+      - Click command with help text
+      - Error handling with user-friendly messages
+      - Integration test
+
+tech_stack:
+  runtime: python3.12
+  framework: click
+  database: networkx (graph) + jsonl (events)
+  orm: none
+  testing: pytest
+  type_checking: mypy
+  schema: pydantic-v2
+  yaml: ruamel.yaml
+
+constraints:
+  coverage:
+    unit: 85
+    integration: 70
+
+patterns:
+  error_handling: "Custom exception hierarchy (NikNovelError base)"
+  state_management: "Graph (current state) + Event Log (history) — dual source of truth"
+  serialization: "Pydantic v2 model_dump/model_validate for all data boundaries"

@@ -1,0 +1,89 @@
+id: 3
+feature_id: 3
+slug: 003-event-store
+status: done
+problem: 'The story engine needs an append-only event log to track everything that happens in the world. This is the source
+  of truth for "what happened when" — enabling time travel, branching, undo, and character-specific history queries.
+
+  '
+existing_context: []
+acceptance_criteria:
+- id: AC-1
+  title: Append events to JSONL file
+  given: an EventStore initialized with a file path
+  when: appending a StoryEvent (e.g., scene_occurred)
+  then: the event is written as a single JSON line to the file; file is valid JSONL
+  test: test_append_event
+- id: AC-2
+  title: Read all events in order
+  given: an EventStore with 10 appended events
+  when: reading all events
+  then: returns all 10 events in insertion order with correct types and data
+  test: test_read_all_events
+- id: AC-3
+  title: Filter events by character
+  given: an EventStore with events involving characters "arya" and "cersei"
+  when: querying events for character "arya"
+  then: returns only events where "arya" is in participant_ids or the event's character field
+  test: test_filter_by_character
+- id: AC-4
+  title: Filter events by location
+  given: an EventStore with events at "throne_room" and "winterfell"
+  when: querying events for location "throne_room"
+  then: returns only events at the throne room
+  test: test_filter_by_location
+- id: AC-5
+  title: Filter events by time range
+  given: an EventStore with events spanning timestamps T1 through T10
+  when: querying events between T3 and T7
+  then: returns only events with timestamps in that range (inclusive)
+  test: test_filter_by_time_range
+- id: AC-6
+  title: Filter events by type
+  given: an EventStore with scene_occurred, relationship_changed, and knowledge_gained events
+  when: querying for only knowledge_gained events
+  then: returns only knowledge_gained events
+  test: test_filter_by_type
+- id: AC-7
+  title: Create snapshot for fast replay
+  given: an EventStore with 1000 events
+  when: creating a snapshot
+  then: snapshot file is written; loading from snapshot + newer events equals loading all events
+  test: test_snapshot_creation_and_restore
+- id: AC-8
+  title: Event immutability
+  given: an appended event in the store
+  when: attempting to modify or delete it
+  then: the operation is rejected; events are append-only
+  test: test_event_immutability
+- id: AC-9
+  title: Concurrent append safety
+  given: an EventStore
+  when: two writes happen in sequence (single process)
+  then: both events are persisted without corruption
+  test: test_sequential_append_safety
+entities:
+  creates:
+    EventLog:
+      file_path: Path
+      event_count: int
+      latest_timestamp: datetime
+    EventSnapshot:
+      snapshot_path: Path
+      event_count_at_snapshot: int
+      created_at: datetime
+  requires:
+  - WorldEvent
+must:
+- 'append-only: Events can only be added, never modified or deleted'
+- 'ordered: Events must maintain insertion order'
+- 'valid-jsonl: Each line must be valid JSON; file must be valid JSONL'
+never:
+- 'no-mutation: Never modify or overwrite existing events'
+- 'no-memory-load-all: Never load all events into memory at once for large stores (use streaming)'
+file_structure:
+  src/niknovel/events/:
+  - store.py
+  - snapshot.py
+  - filters.py
+  - __init__.py

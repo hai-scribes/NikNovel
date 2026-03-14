@@ -1,0 +1,81 @@
+id: 6
+feature_id: 6
+slug: 006-state-propagator
+status: done
+problem: 'After the AI generates prose, the world state must be updated: emotional changes, relationship shifts, knowledge
+  gained, items moved, characters relocated. These changes must be extracted as structured data, validated, appended to the
+  event log, and applied to the knowledge graph.
+
+  '
+existing_context: []
+acceptance_criteria:
+- id: AC-1
+  title: Extract state changes from prose via AI
+  given: generated prose describing Arya confronting Cersei and learning a secret
+  when: calling the state propagator's extract phase (using MockProvider with canned changes)
+  then: returns a list of typed StateChange objects - emotional_change, relationship_changed, knowledge_gained
+  test: test_extract_state_changes
+- id: AC-2
+  title: State changes become events in the log
+  given: a list of StateChange objects
+  when: propagating to the event store
+  then: each StateChange is converted to a StoryEvent and appended to the JSONL log in order
+  test: test_changes_to_events
+- id: AC-3
+  title: Graph updated from state changes
+  given: a StateChange of type relationship_changed (arya -> cersei, HATES, intensity 0.9)
+  when: propagating to the graph
+  then: the HATES edge between arya and cersei is created or updated with intensity 0.9
+  test: test_graph_update_relationship
+- id: AC-4
+  title: Knowledge gained creates KNOWS edge
+  given: a StateChange of type knowledge_gained (arya learns secret_poison)
+  when: propagating to the graph
+  then: a KNOWS edge is created from arya to secret_poison; the Secret's known_by set includes arya
+  test: test_graph_update_knowledge
+- id: AC-5
+  title: Character emotional state updated
+  given: a StateChange of type emotional_change (arya, emotional_state="furious")
+  when: propagating to the graph
+  then: the arya CHARACTER node's emotional_state property is updated to "furious"
+  test: test_graph_update_emotion
+- id: AC-6
+  title: Location change moves character
+  given: a StateChange of type location_changed (arya moves from throne_room to corridor)
+  when: propagating to the graph
+  then: arya's LOCATED_AT edge is removed from throne_room and created to corridor
+  test: test_graph_update_location
+- id: AC-7
+  title: Validation rejects invalid changes
+  given: a StateChange referencing a character_id that doesn't exist in the graph
+  when: validating before propagation
+  then: raises a validation error; no events are appended; graph is not modified
+  test: test_validation_rejects_invalid
+- id: AC-8
+  title: Atomic propagation (all or nothing)
+  given: a list of 3 state changes where the 2nd is invalid
+  when: propagating
+  then: none of the 3 changes are applied (no partial writes to event log or graph)
+  test: test_atomic_propagation
+entities:
+  creates:
+    StateChange:
+      type: str:enum(emotional_change,relationship_changed,knowledge_gained,location_changed,item_transferred,scene_occurred)
+      character_id: str
+      data: dict
+      timestamp: datetime
+  requires:
+  - EventLog
+  - AIProvider
+  - WorldGraph
+must:
+- 'validate-first: All changes must validate against the graph before any are applied'
+- 'atomic: Either all changes in a batch succeed or none do'
+- 'event-then-graph: Append events first, then update graph (event log is source of truth)'
+never:
+- 'no-partial-writes: Never leave the system in an inconsistent state'
+- 'no-graph-without-event: Never update the graph without a corresponding event in the log'
+file_structure:
+  src/niknovel/engine/:
+  - propagator.py
+  - changes.py

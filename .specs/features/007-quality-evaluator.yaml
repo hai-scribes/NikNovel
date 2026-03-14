@@ -1,0 +1,75 @@
+id: 7
+feature_id: 7
+slug: 007-quality-evaluator
+status: done
+problem: 'Generated prose can have structural issues (no dialogue, no sensory detail, wrong length) or consistency issues
+  (character knows something they shouldn''t). The engine needs automated quality checks to catch these before presenting
+  to the user.
+
+  '
+existing_context: []
+acceptance_criteria:
+- id: AC-1
+  title: Dialogue ratio check
+  given: prose with 500 words total and 50 words of dialogue
+  when: running the structural evaluator
+  then: reports dialogue_ratio = 0.10 and flags it as below threshold (default minimum 0.15)
+  test: test_dialogue_ratio_check
+- id: AC-2
+  title: Sensory detail detection
+  given: prose with visual descriptions but no sound, smell, or touch references
+  when: running the structural evaluator
+  then: reports sensory_types = ["visual"] and flags missing modalities
+  test: test_sensory_detail_check
+- id: AC-3
+  title: Word count within range
+  given: prose with 150 words (below minimum of 200)
+  when: running the structural evaluator
+  then: reports word_count = 150 and flags as below_minimum
+  test: test_word_count_check
+- id: AC-4
+  title: Knowledge leak detection
+  given: prose where Arya references secret_poison (which she doesn't know per the graph)
+  when: running the consistency evaluator with the knowledge graph
+  then: flags a knowledge_leak - Arya references secret_poison but has no KNOWS edge to it
+  test: test_knowledge_leak_detection
+- id: AC-5
+  title: Character location consistency
+  given: prose placing character "jon" in "winterfell" when the graph shows jon LOCATED_AT "wall"
+  when: running the consistency evaluator
+  then: flags a location_inconsistency for jon
+  test: test_location_consistency
+- id: AC-6
+  title: Combined quality report
+  given: prose with multiple issues (low dialogue, knowledge leak)
+  when: running the full evaluator
+  then: returns a QualityReport with all structural and consistency findings, each with severity (warning/error)
+  test: test_combined_quality_report
+- id: AC-7
+  title: Pass threshold for acceptable prose
+  given: prose that passes all structural checks and has no consistency issues
+  when: running the full evaluator
+  then: returns a QualityReport with passed=True and no error-severity findings
+  test: test_quality_pass
+entities:
+  creates:
+    QualityReport:
+      passed: bool
+      structural_findings: list[Finding]
+      consistency_findings: list[Finding]
+      overall_score: float:range(0,1)
+  requires:
+  - AIProvider
+  - AssembledContext
+  - WorldGraph
+must:
+- 'graph-backed: Consistency checks must query the actual knowledge graph, not guess'
+- 'severity-levels: Each finding has severity: info, warning, or error'
+- 'deterministic-structural: Structural checks must be deterministic (no AI calls)'
+never:
+- 'no-false-positives-by-default: Don''t flag issues that require interpretation — keep to measurable checks'
+file_structure:
+  src/niknovel/engine/:
+  - evaluator.py
+  - structural_checks.py
+  - consistency_checks.py

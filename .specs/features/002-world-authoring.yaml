@@ -1,0 +1,101 @@
+id: 2
+feature_id: 2
+slug: 002-world-authoring
+status: done
+problem: 'Authors need to create and edit worlds using human-readable YAML files. These files must be parsed and imported
+  into a NetworkX knowledge graph with proper nodes, edges, and properties. Without this, the world exists only as flat files
+  with no queryable structure.
+
+  '
+existing_context: []
+acceptance_criteria:
+- id: AC-1
+  title: Parse world.yaml into graph metadata
+  given: a world.yaml file with name, era, description, and regions
+  when: importing into the graph
+  then: graph has a WORLD root node with metadata properties
+  test: test_import_world_yaml
+- id: AC-2
+  title: Parse character YAML files into graph nodes
+  given: a characters/ directory with one YAML per character
+  when: importing into the graph
+  then: each character becomes a CHARACTER node with all properties; relationships become typed edges
+  test: test_import_characters
+- id: AC-3
+  title: Parse location YAML files into graph nodes with connections
+  given: a locations/ directory with YAML files defining locations and their connections
+  when: importing into the graph
+  then: each location becomes a LOCATION node; CONNECTED_TO edges link connected locations
+  test: test_import_locations
+- id: AC-4
+  title: Parse faction YAML into graph with membership edges
+  given: a factions/ directory with YAML files referencing character IDs as members
+  when: importing into the graph
+  then: each faction becomes a FACTION node; MEMBER_OF edges link characters to factions
+  test: test_import_factions
+- id: AC-5
+  title: Parse timeline.yaml into event nodes
+  given: a timeline.yaml with a list of historical events referencing characters and locations
+  when: importing into the graph
+  then: each event becomes an EVENT node; WITNESSED edges link participating characters; OCCURRED_AT edges link to locations
+  test: test_import_timeline
+- id: AC-6
+  title: Import secrets with knowledge edges
+  given: a secrets.yaml with secrets and their known_by character lists
+  when: importing into the graph
+  then: each secret becomes a SECRET node; KNOWS edges link characters who know the secret
+  test: test_import_secrets
+- id: AC-7
+  title: Graph serialization to/from JSON
+  given: a populated NetworkX graph
+  when: serializing to JSON and loading back
+  then: the restored graph has identical nodes, edges, and properties
+  test: test_graph_serialization_roundtrip
+- id: AC-8
+  title: Validation errors for invalid YAML
+  given: a character YAML missing required fields (e.g., no name)
+  when: attempting to import
+  then: raises a descriptive validation error with file path and missing field
+  test: test_import_validation_errors
+- id: AC-9
+  title: Dangling reference detection
+  given: a character YAML referencing a location_id that doesn't exist in locations/
+  when: importing into the graph
+  then: raises a warning listing all dangling references (does not silently drop them)
+  test: test_dangling_reference_detection
+entities:
+  creates:
+    WorldGraph:
+      graph: networkx.DiGraph
+      metadata: dict
+      node_count: int
+      edge_count: int
+  requires:
+  - Character
+  - Location
+  - Faction
+  - WorldEvent
+  - Item
+  - Secret
+  - Relationship
+must:
+- 'yaml-format: Use ruamel.yaml for round-trip YAML preservation'
+- 'validate-on-import: Every YAML entity must validate against its Pydantic model before entering the graph'
+- 'deterministic: Same YAML input always produces the same graph'
+never:
+- 'no-silent-drops: Never silently ignore invalid data — warn or error'
+- 'no-graph-mutation-without-validation: Never add a node/edge without validating the data first'
+file_structure:
+  src/niknovel/graph/:
+  - store.py
+  - importer.py
+  - queries.py
+  - serialization.py
+  - __init__.py
+  data/example-world/:
+  - world.yaml
+  - characters/
+  - locations/
+  - factions/
+  - timeline.yaml
+  - secrets.yaml

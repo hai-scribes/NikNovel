@@ -1,0 +1,77 @@
+id: 8
+feature_id: 8
+slug: 008-cli-interface
+status: done
+problem: 'Users need a command-line interface to create worlds, play interactive stories, debug context assembly, inspect
+  the knowledge graph, review event history, and run quality checks. Without a CLI, the engine is unusable.
+
+  '
+existing_context: []
+acceptance_criteria:
+- id: AC-1
+  title: init command creates world from templates
+  given: an empty directory path
+  when: running "niknovel init <path>"
+  then: creates the directory with template YAML files (world.yaml, characters/, locations/, factions/, timeline.yaml, secrets.yaml)
+  test: test_cli_init
+- id: AC-2
+  title: play command runs interactive loop
+  given: a valid world directory that has been initialized and imported
+  when: running "niknovel play <path>"
+  then: prompts user for actions, generates prose for each scene, propagates state changes, and loops until user quits
+  test: test_cli_play_loop
+- id: AC-3
+  title: context command shows assembled context
+  given: a valid world with characters and events
+  when: running "niknovel context <path> --character arya --location throne_room"
+  then: prints the assembled context (entities, events, secrets, token count) without generating prose
+  test: test_cli_context_debug
+- id: AC-4
+  title: graph command dumps graph stats
+  given: a valid world loaded into a graph
+  when: running "niknovel graph <path>"
+  then: prints node counts by type, edge counts by type, and top connected nodes
+  test: test_cli_graph_dump
+- id: AC-5
+  title: history command shows event timeline
+  given: a world with events in the event log
+  when: running "niknovel history <path> --character arya"
+  then: prints Arya's events in chronological order with timestamps and descriptions
+  test: test_cli_history
+- id: AC-6
+  title: evaluate command runs quality checks
+  given: a world with a most recent scene
+  when: running "niknovel evaluate <path>"
+  then: runs the quality evaluator on the last scene and prints the QualityReport
+  test: test_cli_evaluate
+- id: AC-7
+  title: Error handling with user-friendly messages
+  given: a path that doesn't exist
+  when: running any niknovel command with that path
+  then: prints a clear error message (not a Python traceback) and exits with code 1
+  test: test_cli_error_handling
+entities:
+  creates: []
+  requires:
+  - WorldGraph
+  - EventLog
+  - AssembledContext
+  - AIProvider
+  - StateChange
+  - QualityReport
+must:
+- 'click-based: All commands use Click with help text and argument validation'
+- 'no-traceback: User-facing errors must be caught and printed cleanly'
+- 'config-file: Read ai_provider and other settings from config.yaml in the world directory'
+never:
+- 'no-hardcoded-paths: Never hardcode file paths — derive from the world directory argument'
+file_structure:
+  src/niknovel/cli/:
+  - __init__.py
+  - main.py
+  - init_cmd.py
+  - play_cmd.py
+  - context_cmd.py
+  - graph_cmd.py
+  - history_cmd.py
+  - evaluate_cmd.py

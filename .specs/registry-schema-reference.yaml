@@ -1,0 +1,36 @@
+# Entity Registry Schema
+# File: .specs/registry.yaml
+#
+# Created by /develop Gate: Spec Completeness (on first entity)
+# Updated by /develop Phase: CLOSE (entity status -> done)
+# Queried by /regression T2 (find related features via entity ownership)
+#
+# Cleanup: When a feature is cut via /product CUT CASCADE:
+# - Entities with no dependents are removed entirely
+# - Entities still required by other features have spec_id/spec_slug cleared (orphaned)
+#   and should be transferred to a new owning spec
+# Git history preserves all previous state.
+#
+# Schema:
+#
+# entities:
+#   <EntityName>:
+#     spec_id: <number>       # Feature ID that creates this entity
+#     spec_slug: <string>     # e.g., "001-auth"
+#     status: planned|done    # Implementation status
+#
+# Example:
+
+entities:
+  User:
+    spec_id: 1
+    spec_slug: "001-auth"
+    status: done
+  Session:
+    spec_id: 1
+    spec_slug: "001-auth"
+    status: done
+  Account:
+    spec_id: 2
+    spec_slug: "002-accounts"
+    status: planned

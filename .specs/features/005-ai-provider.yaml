@@ -1,0 +1,86 @@
+id: 5
+feature_id: 5
+slug: 005-ai-provider
+status: done
+problem: 'The story engine needs to call an AI model to generate prose and extract structured data. Different environments
+  need different backends: Claude Code CLI for development, Anthropic SDK for production, and a mock for testing. Without
+  an abstraction, engine code would be coupled to a specific provider.
+
+  '
+existing_context: []
+acceptance_criteria:
+- id: AC-1
+  title: AIProvider protocol defines the interface
+  given: the AIProvider protocol
+  when: checking its methods
+  then: it declares generate(system, prompt) -> GenerateResult and extract_structured(system, prompt, schema) -> T
+  test: test_provider_protocol
+- id: AC-2
+  title: MockProvider returns deterministic responses
+  given: a MockProvider configured with a canned response
+  when: calling generate()
+  then: returns the canned response as a GenerateResult with prose text and token usage
+  test: test_mock_provider_generate
+- id: AC-3
+  title: MockProvider returns structured data
+  given: a MockProvider configured with a canned dict matching a Pydantic schema
+  when: calling extract_structured() with that schema type
+  then: returns a validated instance of the schema
+  test: test_mock_provider_structured
+- id: AC-4
+  title: ClaudeCodeProvider calls CLI subprocess
+  given: a ClaudeCodeProvider and the claude CLI available in PATH
+  when: calling generate() with system and prompt strings
+  then: invokes "claude -p" as a subprocess and returns the response as GenerateResult
+  test: test_claude_code_provider_subprocess
+- id: AC-5
+  title: AnthropicAPIProvider calls SDK
+  given: an AnthropicAPIProvider configured with model and temperature
+  when: calling generate() with system and prompt strings
+  then: calls anthropic.messages.create() and returns the response as GenerateResult
+  test: test_anthropic_provider_sdk
+- id: AC-6
+  title: Story generator produces prose from context
+  given: an AssembledContext and a MockProvider with a canned prose response
+  when: calling the story generator
+  then: returns prose text; the prompt sent to the provider includes all context sections
+  test: test_story_generator_produces_prose
+- id: AC-7
+  title: Story generator includes style constraints in system prompt
+  given: a world with configured style (e.g., "dark fantasy, third person limited")
+  when: generating a story
+  then: the system prompt includes style, POV, and character voice constraints
+  test: test_story_generator_system_prompt
+- id: AC-8
+  title: Provider selection from config
+  given: a config.yaml with ai_provider set to "mock"
+  when: creating a provider from config
+  then: returns a MockProvider instance
+  test: test_provider_from_config
+entities:
+  creates:
+    AIProvider:
+      generate: 'method(system: str, prompt: str) -> GenerateResult'
+      extract_structured: 'method(system: str, prompt: str, schema: type[T]) -> T'
+    GenerateResult:
+      prose: str
+      token_usage: dict[str, int]
+      model: str
+      raw_response: dict
+  requires:
+  - AssembledContext
+must:
+- 'protocol-based: AIProvider must be a Protocol, not an abstract base class'
+- 'no-provider-in-engine: Engine code must only reference AIProvider, never a concrete provider'
+- 'structured-output: extract_structured must validate against the Pydantic schema before returning'
+never:
+- 'no-hardcoded-model: Never hardcode a model name in engine code'
+- 'no-api-key-in-code: Never embed API keys in source code'
+file_structure:
+  src/niknovel/engine/:
+  - provider.py
+  - claude_code.py
+  - anthropic_api.py
+  - mock.py
+  - generator.py
+  - config.py

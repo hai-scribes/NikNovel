@@ -1,0 +1,82 @@
+id: 4
+feature_id: 4
+slug: 004-context-assembly
+status: done
+problem: 'The AI can''t receive the entire world state — it would exceed the token window. The context assembler must select
+  only relevant entities and history for a given scene, filter by what the POV character actually knows, and fit everything
+  within a token budget.
+
+  '
+existing_context: []
+acceptance_criteria:
+- id: AC-1
+  title: Graph query returns entities within N hops
+  given: a populated graph with characters, locations, and relationships
+  when: querying for entities within 2 hops of character "arya" at location "throne_room"
+  then: returns Arya, the throne room, characters connected to Arya within 2 hops, and items/secrets at the location
+  test: test_graph_hop_query
+- id: AC-2
+  title: Event query returns recent history for relevant entities
+  given: an event log with events for multiple characters and a set of relevant entity IDs from the graph query
+  when: querying recent events for those entities (last N events or last N time units)
+  then: returns only events involving the relevant entities, ordered chronologically
+  test: test_recent_events_for_entities
+- id: AC-3
+  title: Knowledge filter excludes secrets POV character doesn't know
+  given: a graph with Secret nodes where "arya" KNOWS secret_1 but not secret_2
+  when: assembling context with POV character "arya"
+  then: context includes secret_1 content but excludes secret_2 entirely
+  test: test_knowledge_filter_secrets
+- id: AC-4
+  title: Knowledge filter excludes events POV character didn't witness
+  given: an event log where "arya" witnessed event_A but not event_B
+  when: assembling context with POV character "arya"
+  then: context includes event_A but excludes event_B
+  test: test_knowledge_filter_events
+- id: AC-5
+  title: Token budget trims context to fit
+  given: assembled context that would exceed a 4000-token budget
+  when: applying the token budget
+  then: context is trimmed (least relevant entities removed first) to fit within budget; most important entities (present
+    characters, current location) are never trimmed
+  test: test_token_budget_trimming
+- id: AC-6
+  title: Structured prompt format
+  given: assembled and trimmed context
+  when: composing the final prompt
+  then: prompt has sections for world context, present characters (with traits/emotional state), location description, recent
+    relevant events, known secrets, and user action
+  test: test_structured_prompt_format
+- id: AC-7
+  title: Empty scene handled gracefully
+  given: a scene with a character alone in a location with no recent events
+  when: assembling context
+  then: returns valid context with character and location info; events section is empty but present
+  test: test_empty_scene_context
+entities:
+  creates:
+    AssembledContext:
+      world_context: str
+      present_characters: list[dict]
+      location: dict
+      recent_events: list[dict]
+      known_secrets: list[dict]
+      user_action: str
+      token_count: int
+  requires:
+  - WorldGraph
+  - EventLog
+  - Character
+  - Location
+must:
+- 'pov-constraint: Context must only include information the POV character could know'
+- 'budget-respect: Final prompt must not exceed the configured token budget'
+- 'priority-order: Present characters and current location are highest priority (never trimmed)'
+never:
+- 'no-knowledge-leaks: Never include secrets or events the POV character hasn''t witnessed'
+- 'no-over-budget: Never exceed the token budget'
+file_structure:
+  src/niknovel/engine/:
+  - context.py
+  - token_budget.py
+  - __init__.py
