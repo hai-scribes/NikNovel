@@ -36,7 +36,7 @@ If the stop-gate blocks, fix and retry. Circuit breaker applies (see CLAUDE.md E
 
 ## Step 4.5: Regression Scenario Check (mandatory when configured)
 
-**Regression scenario check:** Read `.specs/regression-scenarios.yaml`. Find scenarios covering the affected feature. Run: `bash .claude/hooks/regression-runner.sh --tier=1 --feature=<ID>`. If regression-runner is not available, run matched scenario files via `$INTERACTION_TEST_CMD <file1> ...`.
+**Regression scenario check:** Read `.specs/regression-scenarios.yaml`. Find scenarios covering the affected feature(s) — a bug may span multiple features. Run: `bash .claude/hooks/regression-runner.sh --tier=1 --feature=<ID>`. If regression-runner is not available, run matched scenario files via `$INTERACTION_TEST_CMD <file1> ...`.
 
 - If scenarios pass: proceed
 - If scenarios fail: triage — is the failure from the bug fix (expected change → update scenario) or a real regression (fix the code)?
@@ -95,7 +95,7 @@ Files to stage:
 Approve?
 ```
 
-On approval, stage the fix and test files and commit.
+On approval, stage the fix and test files, commit, and push to the current branch's remote.
 
 Report:
 ```

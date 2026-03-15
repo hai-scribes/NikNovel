@@ -244,14 +244,14 @@ Each AC with clear given/when/then IS a test scenario. During V2, write these as
 4. **For UI features**: Each AC MUST describe the UI interaction and expected visual/behavioral result.
    If an AC only describes backend logic for a UI feature, add a companion AC covering the UI interaction.
 
-5. **Self-check gate**: Re-read each AC. Does the test code perform that action and assert that outcome?
-   If any test only checks element presence or uses generic assertions, rewrite it.
+5. **Self-check gate (three-layer + Delete Test):** For each test, fill in this table:
 
-**Test scenario anti-patterns (any of these = test is INVALID, rewrite it):**
-- Asserting an element/endpoint/command exists without performing the action
-- Navigating to a page and checking it loads without exercising the feature
-- Testing only the GIVEN (setup) without the WHEN (action) and THEN (outcome)
-- Using generic assertions like "page has no errors" or "status 200" instead of AC-specific outcomes
+   | Test | ACTION (performs AC's `when`?) | EFFECT (observes visible change?) | RESULT (asserts AC's specific `then`?) | Delete Test (would test FAIL if feature code were removed?) |
+   |------|------|--------|--------|-------------|
+
+   - Any test missing a layer → **rewrite it**
+   - Any test that would PASS with the feature deleted → **rewrite it**
+   - Report the completed table in the verification output
 
 The test should start the product, capture debug output on failure (screenshots for UI, responses for API, stdout/stderr for CLI), and stop the product.
 
@@ -321,7 +321,7 @@ Always runs for UI features — whether design was provided or AI-designed.
 
 a. **[IF 3+ files changed]** Architecture self-review (duplication, boundaries, simplicity)
 b. **[IF new dependencies]** Verify packages exist (`npm info` / `pip index versions`), are maintained
-c. **[IF `.specs/architecture.yaml` exists]** Verify implementation matches what was checked in Gate: Spec Completeness step 13:
+c. **[IF `.specs/architecture.yaml` exists]** Verify implementation matches what was checked in Gate: Spec Completeness step 10:
    - Confirm entity placement matches layers (actual, not planned)
    - Confirm import boundaries respected in code
    - Performance within constraints
@@ -335,6 +335,13 @@ Run Codex QA in parallel: `edge-cases <SPEC_SLUG>`, `security <SPEC_SLUG>`, and 
 ---
 
 ### Phase: CLOSE
+
+### Gate: V2 Interaction Tests (UI features only)
+
+**[IF feature has UI component]:**
+- `[CHECK]` V2 scenario tests were written and executed
+- `[CHECK]` V2 scenario tests passed (or failures were triaged as expected changes)
+- `[BLOCK]` If V2 was skipped or no interaction tests exist → "UI feature cannot close without passing interaction tests. Configure `$INTERACTION_TEST_CMD` and run V2."
 
 **MUST EXECUTE:**
 

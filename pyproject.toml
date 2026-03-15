@@ -21,6 +21,9 @@ dev = [
     "pytest-cov>=4.1",
     "mypy>=1.8",
 ]
+map = [
+    "flask>=3.0",
+]
 
 [project.scripts]
 niknovel = "niknovel.cli.main:cli"

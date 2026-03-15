@@ -1,0 +1,111 @@
+id: 10
+feature_id: 10
+slug: 010-timeline-engine
+status: done
+problem: >
+  Time is tracked only as scene count for act progression, not as world time.
+  There is no in-world clock, no time-of-day awareness, no scene duration tracking.
+  Characters have no temporal context for their actions.
+
+existing_context:
+  - "src/niknovel/engine/narrative.py: NarrativeTracker uses scene count for act progression"
+  - "src/niknovel/events/store.py: EventStore with filter(event_type=...) support"
+  - "src/niknovel/engine/context.py: AssembledContext composes prompts"
+  - "src/niknovel/engine/consistency_checks.py: check_knowledge_leaks, check_location_consistency"
+  - "examples/worlds/the-shattered-realm/story.yaml: act structure with scene boundaries"
+
+acceptance_criteria:
+  - id: AC-1
+    title: WorldClock starts at configured time
+    given: a TimelineConfig with start_time="2025-11-15T08:00:00Z"
+    when: creating a WorldClock and calling get_current_time()
+    then: returns 2025-11-15 08:00 UTC
+    test: test_initial_time_equals_start
+  - id: AC-2
+    title: Clock advances for scenes by type
+    given: a WorldClock with default scene durations
+    when: advancing for an "action" scene (0.5h) then a "dialogue" scene (1.0h)
+    then: current time is 1.5 hours after start; elapsed_hours=1.5
+    test: test_advance_for_scene_action
+  - id: AC-3
+    title: Clock advances for travel
+    given: a WorldClock at start time
+    when: advancing for 48 hours of travel
+    then: current time is 48 hours later (Nov 17 08:00)
+    test: test_advance_for_travel
+  - id: AC-4
+    title: Time-of-day classification
+    given: various world times
+    when: getting WorldTimeState
+    then: hour 5-6=dawn, 7-11=morning, 12-16=afternoon, 17-20=evening, 21-4=night
+    test: test_time_of_day_morning
+  - id: AC-5
+    title: Story day computation
+    given: clock advanced past 24 hours
+    when: getting state
+    then: story_day increments (day 1 at start, day 2 after 25h)
+    test: test_story_day_computation
+  - id: AC-6
+    title: State recomputable from events
+    given: a WorldClock that advanced 2 scenes
+    when: creating a new WorldClock from the same EventStore
+    then: both clocks return identical current_time
+    test: test_state_recomputed_from_events
+  - id: AC-7
+    title: Character traveling status query
+    given: TRAVEL_STARTED event for character, no TRAVEL_COMPLETED
+    when: calling is_character_traveling()
+    then: returns True; after TRAVEL_COMPLETED, returns False
+    test: test_is_character_traveling
+  - id: AC-8
+    title: Context assembler includes world time
+    given: an AssembledContext with world_time_context set
+    when: composing the prompt
+    then: prompt includes "## World Time" section
+    test: test_context_includes_world_time
+  - id: AC-9
+    title: Temporal consistency check
+    given: prose mentioning a character who is currently traveling
+    when: running check_temporal_consistency()
+    then: returns Finding with category=temporal_inconsistency, severity=info
+    test: test_temporal_consistency
+
+entities:
+  creates:
+    TimelineConfig:
+      start_time: str
+      scene_durations: SceneDurationConfig
+      default_travel_hours: float:default(24.0)
+    WorldTimeState:
+      current_time: datetime
+      time_of_day: str:enum(dawn,morning,afternoon,evening,night)
+      story_day: int
+      elapsed_hours: float
+    WorldClock:
+      config: TimelineConfig
+      event_store: EventStore
+  requires: [EventLog, Connection]
+
+must:
+  - "event-sourced: State always recomputable from TIME_ADVANCED events"
+  - "orthogonal: NarrativeTracker stays scene-count-based; WorldClock is independent"
+  - "configurable: Scene durations and start_time come from story.yaml timeline section"
+never:
+  - "mutable-state: WorldClock never stores cumulative state — always replays events"
+
+file_structure:
+  src/niknovel/models/:
+    - timeline.py
+  src/niknovel/engine/:
+    - timeline.py
+
+progress:
+  AC-1: done
+  AC-2: done
+  AC-3: done
+  AC-4: done
+  AC-5: done
+  AC-6: done
+  AC-7: done
+  AC-8: done
+  AC-9: done

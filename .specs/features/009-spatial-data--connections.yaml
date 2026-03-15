@@ -1,0 +1,126 @@
+id: 9
+feature_id: 9
+slug: 009-spatial-data--connections
+status: done
+problem: >
+  Locations exist as text-only graph nodes with no coordinates, distances, or terrain.
+  Characters teleport instantly between locations. No spatial data for map visualization
+  or realistic travel.
+
+existing_context:
+  - "src/niknovel/models/location.py: Location model with id, name, description, region, connected_location_ids"
+  - "src/niknovel/models/character.py: Character model with location_id"
+  - "src/niknovel/models/event_types.py: EventType enum with 9 types"
+  - "src/niknovel/graph/importer.py: WorldImporter reads locations/*.yaml, creates CONNECTED_TO edges"
+  - "src/niknovel/graph/store.py: WorldGraph with add_node, add_edge, nodes_by_type"
+
+acceptance_criteria:
+  - id: AC-1
+    title: Location model has spatial fields
+    given: a location dict with x, y, terrain, and icon
+    when: validating with the Location model
+    then: returns a valid Location with x=200.0, y=500.0, terrain and icon as strings; defaults to 0.0 and empty string
+    test: test_location_model_validates
+  - id: AC-2
+    title: Connection model validates route data
+    given: a connection dict with from_location, to_location, distance, travel_hours, terrain
+    when: validating with the Connection model
+    then: returns valid Connection with float distance/travel_hours, default bidirectional=True
+    test: test_connection_model_validates
+  - id: AC-3
+    title: TravelState tracks segment progress
+    given: a travel state dict with character_id, path=[a,b,c], segment_hours_remaining=48
+    when: validating with the TravelState model
+    then: returns valid TravelState with full path, segment index, hours remaining, delays list
+    test: test_travel_state_validates
+  - id: AC-4
+    title: Character model has optional travel_state
+    given: a character dict without travel_state
+    when: validating with the Character model
+    then: travel_state defaults to None; existing Character YAML still parses
+    test: test_character_model_validates
+  - id: AC-5
+    title: New travel event types exist
+    given: the EventType enum
+    when: checking for travel types
+    then: includes TRAVEL_STARTED, TRAVEL_SEGMENT_COMPLETED, TRAVEL_DELAYED, TRAVEL_COMPLETED, TIME_ADVANCED
+    test: test_event_types
+  - id: AC-6
+    title: Importer reads connections.yaml
+    given: a world directory with connections.yaml containing distance and travel_hours
+    when: importing the world
+    then: CONNECTED_TO edges have distance and travel_hours properties; bidirectional edges created
+    test: test_import_connections
+  - id: AC-7
+    title: Importer falls back to defaults without connections.yaml
+    given: a world directory without connections.yaml
+    when: importing the world
+    then: CONNECTED_TO edges get default distance=1.0 and travel_hours=24.0
+    test: test_import_locations
+  - id: AC-8
+    title: Auto-layout assigns coordinates to (0,0) locations
+    given: locations without x/y coordinates
+    when: importing the world
+    then: locations with (0,0) get auto-assigned circular layout coordinates in 0-1000 range
+    test: test_auto_layout
+  - id: AC-9
+    title: Graph helpers for spatial queries
+    given: a graph with locations and characters
+    when: calling location_subgraph(), characters_at_location(), get_connection_weight()
+    then: returns undirected location graph, character IDs at location, and edge weight values
+    test: test_graph_spatial_helpers
+
+entities:
+  creates:
+    Connection:
+      from_location: str:fk:Location:required
+      to_location: str:fk:Location:required
+      distance: float:default(1.0)
+      travel_hours: float:default(24.0)
+      terrain: str
+      bidirectional: bool:default(true)
+    TravelState:
+      character_id: str:fk:Character:required
+      origin: str:fk:Location
+      destination: str:fk:Location
+      path: list[str]
+      current_segment: int:default(0)
+      segment_hours_remaining: float
+      segment_hours_total: float
+      total_hours_remaining: float
+      total_hours_original: float
+      delays: list[TravelDelay]
+    TravelDelay:
+      reason: str:required
+      extra_hours: float:required
+      at_waypoint: str:fk:Location
+      scene_id: str
+    TravelStateRef:
+      destination: str:fk:Location
+      path: list[str]
+  requires: [Location, Character, WorldGraph]
+
+must:
+  - "backward-compat: All new fields have defaults — existing YAML stays valid"
+  - "edge-weights: CONNECTED_TO edges store distance and travel_hours as properties"
+  - "auto-layout: Locations without coordinates get auto-assigned positions"
+never:
+  - "numpy-dependency: Auto-layout must not require numpy (use math module)"
+
+file_structure:
+  src/niknovel/models/:
+    - connection.py
+    - travel.py
+  examples/worlds/the-shattered-realm/:
+    - connections.yaml
+
+progress:
+  AC-1: done
+  AC-2: done
+  AC-3: done
+  AC-4: done
+  AC-5: done
+  AC-6: done
+  AC-7: done
+  AC-8: done
+  AC-9: done

@@ -21,3 +21,27 @@
 - Decision: Python 3.12+ with Pydantic v2 for schema validation, Click for CLI, pytest + mypy for quality.
 - Rationale: Python is the natural choice for AI-heavy projects. Pydantic v2 provides runtime validation + JSON serialization. mypy catches type errors before runtime. Click is the standard for Python CLIs.
 - Status: active
+
+## 2026-03-15: Event-Sourced World Clock (Separate from Narrative Tracker)
+- Context: NarrativeTracker tracks act progression via scene count. Need a world clock for in-world time (hours, days, time-of-day) that governs travel duration and temporal consistency.
+- Decision: WorldClock replays TIME_ADVANCED events to compute current time. Orthogonal to NarrativeTracker — scene count drives acts, WorldClock drives world time. Both run after each scene.
+- Rationale: Event sourcing means time state is always recomputable. No mutable state to corrupt. Two independent clocks avoid coupling act structure to world time. Scene durations and travel times are independently configurable.
+- Status: active
+
+## 2026-03-15: Waypoint-Based Movement (No Teleportation)
+- Context: Characters moved instantly between any two locations via location_changed propagation. Need realistic travel that follows routes, takes time, and allows en-route events.
+- Decision: MovementEngine uses NetworkX shortest_path on CONNECTED_TO subgraph. Travel is segment-by-segment through waypoints. Each segment advances the world clock. En-route delays extend segment hours.
+- Rationale: Pathfinding reuses existing CONNECTED_TO edges (no new data structure). Segment-based travel integrates naturally with scene generation (one scene per segment). Delays are additive — simple model, composable with any event type.
+- Status: active
+
+## 2026-03-15: Flask as Optional Dependency for Map Server
+- Context: Need an interactive map but core engine must remain dependency-light. Flask adds HTTP/templating but is heavy for a CLI tool.
+- Decision: Flask in `[project.optional-dependencies] map = ["flask>=3.0"]`. Core engine imports nothing from flask. Map module is self-contained with graceful error if flask missing.
+- Rationale: Users who don't need the map pay zero cost. `pip install niknovel[map]` for map users. Single-file HTML with vanilla JS avoids npm/build tooling entirely.
+- Status: active
+
+## 2026-03-15: Circular Auto-Layout Without NumPy
+- Context: NetworkX spring_layout requires numpy, which is a heavy dependency. Need auto-layout for locations without explicit coordinates.
+- Decision: Simple circular layout using math.cos/math.sin. Locations without (x,y) get evenly-spaced positions on a circle centered at (500,500) with radius 400.
+- Rationale: Avoids numpy dependency entirely. Circular layout is deterministic and produces readable maps for small worlds (3-20 locations). Authors can override with explicit coordinates in YAML.
+- Status: active

@@ -15,12 +15,16 @@ structure:
       imports: [models]
     engine:
       path: src/niknovel/engine/
-      contains: [context-assembler, ai-providers, story-generator, state-propagator, quality-evaluator]
+      contains: [context-assembler, ai-providers, story-generator, state-propagator, quality-evaluator, timeline, movement]
       imports: [models, graph, events]
+    map:
+      path: src/niknovel/map/
+      contains: [flask-server, svg-renderer, html-template]
+      imports: [models, graph, events, engine]
     cli:
       path: src/niknovel/cli/
       contains: [commands, formatters]
-      imports: [models, graph, events, engine]
+      imports: [models, graph, events, engine, map]
 
 conventions:
   model:
@@ -56,11 +60,20 @@ conventions:
       - Error handling with user-friendly messages
       - Integration test
 
+  map_component:
+    files:
+      - "src/niknovel/map/{name}.py"
+    done_criteria:
+      - Flask or rendering integration
+      - Read-only (no mutations)
+      - Unit tests with Flask test client or SVG validation
+
 tech_stack:
   runtime: python3.12
   framework: click
   database: networkx (graph) + jsonl (events)
   orm: none
+  web: flask (optional, map only)
   testing: pytest
   type_checking: mypy
   schema: pydantic-v2

@@ -1,3 +1,13 @@
+timeline:
+  start_time: "2025-11-15T08:00:00Z"
+  scene_durations:
+    action_hours: 0.5
+    dialogue_hours: 1.0
+    introspection_hours: 0.5
+    revelation_hours: 1.0
+    transition_hours: 4.0
+  default_travel_hours: 24
+
 structure:
   acts: 3
   act_boundaries:

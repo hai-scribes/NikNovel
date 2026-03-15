@@ -1,6 +1,6 @@
 name: NikNovel
-next_feature_id: 9
-next_spec_id: 9
+next_feature_id: 13
+next_spec_id: 13
 architecture:
   stack:
   - python3.12
@@ -17,6 +17,9 @@ architecture:
   - 'Swappable AI provider: ClaudeCode CLI / Anthropic API / Mock'
   - '2 API calls per scene: generate prose + extract state changes'
   - YAML authoring layer for human-editable world creation
+  - Waypoint-based travel with segment-by-segment clock advancement
+  - 'Flask optional dependency for interactive map (core engine unaffected)'
+  - Event-sourced world clock (TIME_ADVANCED events, recomputable state)
 features:
 - id: 1
   name: Data Models & Graph Schema
@@ -201,4 +204,106 @@ features:
     slug: 008-cli-interface
     title: CLI Interface
     status: done
-last_updated: '2026-03-14'
+- id: 9
+  name: Spatial Data & Connections
+  description: >
+    Extend Location with x, y, terrain, icon. Add Connection model for routes with
+    distance/travel_hours. Add TravelState/TravelDelay for waypoint tracking. Extend
+    Character with travel_state. Add 5 travel event types. Import connections.yaml with
+    edge weights. Auto-layout fallback. Graph helpers (location_subgraph, characters_at_location).
+  status: done
+  dependencies:
+  - 1
+  - 2
+  entities:
+    creates:
+    - Connection
+    - TravelState
+    - TravelDelay
+    - TravelStateRef
+    requires:
+    - Location
+    - Character
+    - WorldGraph
+  specs:
+  - id: 9
+    slug: 009-spatial-data--connections
+    title: Spatial Data & Connections
+    status: done
+- id: 10
+  name: Timeline Engine
+  description: >
+    World clock tracking in-world time. TimelineConfig from story.yaml. WorldClock replays
+    TIME_ADVANCED events. Scene durations by type. Time-of-day classification. Story day
+    computation. Character travel status queries. Context assembler integration for world
+    time prompt. Temporal consistency check for traveling characters.
+  status: done
+  dependencies:
+  - 3
+  - 9
+  entities:
+    creates:
+    - TimelineConfig
+    - WorldTimeState
+    - WorldClock
+    requires:
+    - EventLog
+    - Connection
+  specs:
+  - id: 10
+    slug: 010-timeline-engine
+    title: Timeline Engine
+    status: done
+- id: 11
+  name: Movement Engine
+  description: >
+    Waypoint-based travel through connected locations. Shortest-path routing via NetworkX.
+    Segment-by-segment advancement with clock integration. En-route delay system (storms,
+    ambush, discovery). Position interpolation for map. Travel context for AI prompts.
+    Propagator connectivity validation. Play loop integration.
+  status: done
+  dependencies:
+  - 9
+  - 10
+  entities:
+    creates:
+    - MovementEngine
+    - SegmentResult
+    - TravelContext
+    requires:
+    - WorldGraph
+    - EventLog
+    - WorldClock
+    - TravelState
+    - Connection
+  specs:
+  - id: 11
+    slug: 011-movement-engine
+    title: Movement Engine
+    status: done
+- id: 12
+  name: Interactive Map & CLI
+  description: >
+    Flask-based local web server with interactive SVG map. REST API endpoints for world,
+    entities, location detail, events, and timeline. Vanilla JS frontend with pan/zoom,
+    click-to-inspect, travel path overlays, auto-refresh. Static SVG export. CLI map
+    command with --port, --no-browser, --export-svg options. Flask is optional dependency.
+  status: done
+  dependencies:
+  - 10
+  - 11
+  entities:
+    creates:
+    - MapServer
+    - SVGRenderer
+    requires:
+    - WorldGraph
+    - EventLog
+    - WorldClock
+    - MovementEngine
+  specs:
+  - id: 12
+    slug: 012-interactive-map--cli
+    title: Interactive Map & CLI
+    status: done
+last_updated: '2026-03-15'

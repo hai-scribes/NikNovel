@@ -337,6 +337,7 @@ def cmd_add_spec(args):
     }
 
     feature.setdefault("specs", []).append(spec_entry)
+    _update_feature_status(product, feature)
     save_yaml(PRODUCT_FILE, product)
     print(f"Added Spec {sid}: {args.title} (slug: {slug}) to Feature {feature['id']}: {feature['name']}")
     print(f"  Spec file: .specs/features/{slug}.yaml (will be created during SPEC phase)")
@@ -351,8 +352,7 @@ def cmd_start_spec(args):
         sys.exit(1)
 
     spec_entry["status"] = "in-progress"
-    if feature.get("status") == "planned":
-        feature["status"] = "in-progress"
+    _update_feature_status(product, feature)
     save_yaml(PRODUCT_FILE, product)
 
     # Update spec file if it exists
@@ -367,6 +367,9 @@ def cmd_start_spec(args):
 
 def _update_feature_status(product, feature):
     """Derive feature status from its specs."""
+    # Preserve manually-set statuses that shouldn't be auto-derived
+    if feature.get("status") in ("revised", "deferred", "cut"):
+        return
     specs = feature.get("specs", [])
     if not specs:
         return

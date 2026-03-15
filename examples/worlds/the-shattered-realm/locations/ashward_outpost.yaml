@@ -9,3 +9,7 @@ description: >
 region: The Ashward
 connected_location_ids:
   - thornveil_crossing
+x: 200.0
+y: 500.0
+terrain: scorched_plains
+icon: fortress

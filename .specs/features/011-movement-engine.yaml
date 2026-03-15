@@ -1,0 +1,139 @@
+id: 11
+feature_id: 11
+slug: 011-movement-engine
+status: done
+problem: >
+  Characters teleport instantly between locations. There is no pathfinding, no travel
+  time, no waypoint system, no en-route events. The world feels static and movement
+  has no narrative weight.
+
+existing_context:
+  - "src/niknovel/graph/store.py: WorldGraph with location_subgraph(), get_connection_weight()"
+  - "src/niknovel/engine/timeline.py: WorldClock with advance_for_travel()"
+  - "src/niknovel/models/travel.py: TravelState, TravelDelay models"
+  - "src/niknovel/engine/propagator.py: StatePropagator validates location_changed"
+  - "src/niknovel/cli/play_cmd.py: Interactive play loop"
+
+acceptance_criteria:
+  - id: AC-1
+    title: Find path through waypoints
+    given: locations A--B--C (linear graph)
+    when: finding path from A to C
+    then: returns [A, B, C] via shortest path
+    test: test_find_path_through_waypoints
+  - id: AC-2
+    title: Segment hours from edge weight
+    given: CONNECTED_TO edge with travel_hours=48
+    when: computing segment hours between two locations
+    then: returns 48.0
+    test: test_segment_hours_from_edge_weight
+  - id: AC-3
+    title: Start travel creates full state
+    given: character at location A, destination C, path [A,B,C]
+    when: calling start_travel()
+    then: returns TravelState with origin=A, destination=C, path=[A,B,C], total_hours=120
+    test: test_start_travel_creates_state
+  - id: AC-4
+    title: Advance segment at intermediate waypoint
+    given: character traveling A→C, currently on segment A→B
+    when: calling advance_segment()
+    then: arrives at B, continuing=True, next_segment_hours=72, clock advanced by 48h
+    test: test_advance_segment_at_waypoint
+  - id: AC-5
+    title: Advance segment at final destination
+    given: character on last segment B→C
+    when: calling advance_segment()
+    then: arrives at C, continuing=False, LOCATED_AT updated to C
+    test: test_advance_segment_at_destination
+  - id: AC-6
+    title: Delay extends segment and total
+    given: character traveling, segment_hours_remaining=48, total=120
+    when: adding a delay of 12 hours (storm)
+    then: segment_hours_remaining=60, total_hours_remaining=132
+    test: test_add_delay_extends_segment
+  - id: AC-7
+    title: Multiple delays accumulate
+    given: character traveling
+    when: adding two delays (12h storm + 6h ambush)
+    then: both delays in state.delays, hours accumulate additively
+    test: test_multiple_delays_accumulate
+  - id: AC-8
+    title: Position interpolation for map
+    given: character halfway through segment A(100,500)→B(500,500)
+    when: calling interpolate_position()
+    then: returns approximately (300, 500)
+    test: test_interpolate_position_midway
+  - id: AC-9
+    title: Unreachable destination raises error
+    given: an isolated location not connected to any other
+    when: finding path to it
+    then: raises MovementError with "No path" message
+    test: test_unreachable_destination_raises
+  - id: AC-10
+    title: Travel context includes terrain
+    given: character traveling on segment with terrain="road"
+    when: calling get_travel_context()
+    then: context includes terrain, origin, destination, segment number
+    test: test_travel_context_includes_terrain
+  - id: AC-11
+    title: Propagator enforces connectivity
+    given: a world with CONNECTED_TO edges
+    when: propagating a location_changed where no path exists
+    then: raises PropagationError
+    test: test_propagator_connectivity_validation
+  - id: AC-12
+    title: Clock advances during travel
+    given: character starts travel on 48h segment
+    when: advancing one segment
+    then: WorldClock shows 48 elapsed hours
+    test: test_clock_advances_during_travel
+
+entities:
+  creates:
+    MovementEngine:
+      graph: WorldGraph
+      event_store: EventStore
+      world_clock: WorldClock
+    SegmentResult:
+      arrived_at_waypoint: str
+      continuing: bool
+      next_segment_hours: float
+      terrain: str
+    TravelContext:
+      origin: str
+      destination: str
+      current_from: str
+      current_to: str
+      segment_number: int
+      total_segments: int
+      terrain: str
+      hours_remaining_segment: float
+      hours_remaining_total: float
+      waypoints_ahead: list[str]
+      delays: list[TravelDelay]
+  requires: [WorldGraph, EventLog, WorldClock, TravelState, Connection]
+
+must:
+  - "event-sourced: All travel state changes emit events (TRAVEL_STARTED, SEGMENT_COMPLETED, DELAYED, COMPLETED)"
+  - "clock-integrated: Every segment advancement advances the world clock"
+  - "graph-updated: complete_travel updates LOCATED_AT edge atomically"
+never:
+  - "teleportation: Movement without pathfinding through CONNECTED_TO subgraph"
+
+file_structure:
+  src/niknovel/engine/:
+    - movement.py
+
+progress:
+  AC-1: done
+  AC-2: done
+  AC-3: done
+  AC-4: done
+  AC-5: done
+  AC-6: done
+  AC-7: done
+  AC-8: done
+  AC-9: done
+  AC-10: done
+  AC-11: done
+  AC-12: done

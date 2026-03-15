@@ -12,3 +12,7 @@ class Location(BaseModel):
     description: str = ""
     region: str = ""
     connected_location_ids: list[str] = Field(default_factory=list)
+    x: float = 0.0
+    y: float = 0.0
+    terrain: str = ""
+    icon: str = ""

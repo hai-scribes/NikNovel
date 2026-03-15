@@ -1,1 +1,103 @@
-scenarios: []
+scenarios:
+  - id: RS-1
+    name: World Import with Spatial Data
+    description: >
+      Import a world with locations (x/y/terrain), connections.yaml (distances/hours),
+      timeline config, and verify graph has correct edge weights and node properties.
+    covers: [2, 9, 10]
+    status: active
+    test_file: tests/test_graph.py
+    steps:
+      - Import example world (the-shattered-realm)
+      - Verify locations have x, y, terrain, icon properties
+      - Verify CONNECTED_TO edges have distance and travel_hours
+      - Verify timeline_config in graph metadata
+      - Verify auto-layout skipped when coordinates provided
+
+  - id: RS-2
+    name: Timeline Clock Advancement
+    description: >
+      WorldClock advances correctly for scenes and travel, maintains time-of-day,
+      and state is recomputable from events.
+    covers: [3, 10]
+    status: active
+    test_file: tests/test_timeline.py
+    steps:
+      - Create WorldClock with known start_time
+      - Advance for action scene (0.5h) and dialogue (1.0h)
+      - Verify elapsed_hours=1.5, time_of_day correct
+      - Advance for travel (48h), verify story_day=3
+      - Create new WorldClock from same EventStore, verify identical time
+
+  - id: RS-3
+    name: Travel Through Waypoints
+    description: >
+      Full travel lifecycle: pathfinding, segment advancement, delays,
+      clock integration, and LOCATED_AT update at destination.
+    covers: [9, 10, 11]
+    status: active
+    test_file: tests/test_movement.py
+    steps:
+      - Build 3-location world (A--B--C)
+      - start_travel(kael, C) → path=[A,B,C], total=120h
+      - advance_segment → arrives at B, continuing=True, clock+48h
+      - add_delay(storm, 12h) → segment_hours_remaining increases
+      - advance_segment → arrives at C, continuing=False
+      - Verify LOCATED_AT edge updated to C
+      - Verify clock total elapsed = 48 + 84 = 132h
+
+  - id: RS-4
+    name: Map API Endpoints
+    description: >
+      Flask API returns correct world, entity, location, event, and timeline data.
+    covers: [12]
+    status: active
+    test_file: tests/test_map.py
+    steps:
+      - Create test world with 2 locations, 1 character
+      - GET /api/world → locations with coords, connections, world_time
+      - GET /api/entities → character at location with position
+      - GET /api/location/<id> → detail with characters and connections
+      - GET /api/location/nonexistent → 404
+      - GET /api/timeline → time state
+
+  - id: RS-5
+    name: SVG Export
+    description: >
+      Static SVG export includes locations, connections, characters, and time header.
+    covers: [12]
+    status: active
+    test_file: tests/test_map.py
+    steps:
+      - Build world with locations and connections
+      - render_svg() → valid SVG string
+      - render_svg(output_path) → file written
+      - SVG includes location names, travel hours, character names, day header
+
+  - id: RS-6
+    name: Play Loop with World Time
+    description: >
+      Interactive play loop displays world time, advances clock per scene,
+      and wires MovementEngine for travel context.
+    covers: [8, 10, 11]
+    status: active
+    test_file: tests/test_cli.py
+    steps:
+      - Import world with timeline config
+      - Play loop shows day/time header
+      - After scene generation, clock advances by scene type duration
+      - Travel context available when character is traveling
+
+  - id: RS-7
+    name: Propagator Connectivity Validation
+    description: >
+      State propagator rejects location changes when no path exists
+      in worlds with explicit connections.
+    covers: [6, 9]
+    status: active
+    test_file: tests/test_propagator.py
+    steps:
+      - Build graph with connections (edges > 0)
+      - Propagate location_changed to disconnected location
+      - Verify PropagationError raised
+      - Propagate location_changed to connected location → succeeds

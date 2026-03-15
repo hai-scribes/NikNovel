@@ -20,6 +20,11 @@ class EventType(str, Enum):
     ITEM_TRANSFERRED = "item_transferred"
     EMOTIONAL_CHANGE = "emotional_change"
     SCENE_CLASSIFIED = "scene_classified"
+    TRAVEL_STARTED = "travel_started"
+    TRAVEL_SEGMENT_COMPLETED = "travel_segment_completed"
+    TRAVEL_DELAYED = "travel_delayed"
+    TRAVEL_COMPLETED = "travel_completed"
+    TIME_ADVANCED = "time_advanced"
 
 
 class StoryEvent(BaseModel):

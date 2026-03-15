@@ -1,0 +1,13 @@
+- from_location: ashward_outpost
+  to_location: thornveil_crossing
+  distance: 3.0
+  travel_hours: 48.0
+  terrain: scorched_road
+  bidirectional: true
+
+- from_location: thornveil_crossing
+  to_location: pale_reaches_hold
+  distance: 5.0
+  travel_hours: 72.0
+  terrain: forest_trail
+  bidirectional: true

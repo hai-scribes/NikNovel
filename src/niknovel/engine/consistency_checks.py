@@ -2,6 +2,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from niknovel.engine.timeline import WorldClock
 
 
 @dataclass
@@ -108,5 +112,41 @@ def check_location_consistency(
                             category="location_inconsistency",
                         ))
                         break
+
+    return findings
+
+
+def check_temporal_consistency(
+    prose: str,
+    graph: "WorldGraph",  # type: ignore[name-defined]
+    world_clock: "WorldClock | None" = None,
+) -> list[Finding]:
+    """Check if prose references characters who are currently traveling."""
+    from niknovel.graph.store import WorldGraph
+
+    if world_clock is None:
+        return []
+
+    findings: list[Finding] = []
+    character_nodes = graph.nodes_by_type("CHARACTER")
+
+    for char_id in character_nodes:
+        if world_clock.is_character_traveling(char_id):
+            char_data = graph.get_node(char_id)
+            if char_data is None:
+                continue
+            char_name = str(char_data.get("name", char_id))
+            char_names = {char_name.lower(), char_id.lower()}
+            first_name = char_name.split()[0] if char_name else ""
+            if first_name:
+                char_names.add(first_name.lower())
+
+            prose_lower = prose.lower()
+            if any(cn in prose_lower for cn in char_names):
+                findings.append(Finding(
+                    description=f"{char_name} is referenced but currently traveling",
+                    severity="info",
+                    category="temporal_inconsistency",
+                ))
 
     return findings

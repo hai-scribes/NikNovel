@@ -1,0 +1,131 @@
+id: 12
+feature_id: 12
+slug: 012-interactive-map--cli
+status: done
+problem: >
+  The world has no visual representation. Users cannot see where characters are,
+  how locations connect, or what routes look like. Everything is text-only.
+
+existing_context:
+  - "src/niknovel/graph/store.py: WorldGraph with location/character queries"
+  - "src/niknovel/engine/timeline.py: WorldClock for time state"
+  - "src/niknovel/engine/movement.py: MovementEngine for travel state and interpolation"
+  - "src/niknovel/cli/main.py: CLI group with 6 commands"
+  - "pyproject.toml: optional-dependencies section"
+
+acceptance_criteria:
+  - id: AC-1
+    title: API returns world data with coordinates
+    given: a world with locations having x/y coordinates and connections
+    when: calling GET /api/world
+    then: response includes locations with coordinates, connections with travel_hours, world_time
+    test: test_api_world
+  - id: AC-2
+    title: API returns entity positions
+    given: characters at locations or traveling
+    when: calling GET /api/entities
+    then: response includes character positions (at location or interpolated), travel status
+    test: test_api_entities
+  - id: AC-3
+    title: API returns location detail
+    given: a location with characters present
+    when: calling GET /api/location/<id>
+    then: response includes description, characters present, connections with travel_hours
+    test: test_api_location_detail
+  - id: AC-4
+    title: API returns 404 for unknown location
+    given: a non-existent location ID
+    when: calling GET /api/location/nonexistent
+    then: returns 404 status
+    test: test_api_location_not_found
+  - id: AC-5
+    title: API returns recent events
+    given: an event store with events
+    when: calling GET /api/events
+    then: returns last 20 events with type, data, timestamp
+    test: test_api_events
+  - id: AC-6
+    title: API returns timeline state
+    given: a configured world clock
+    when: calling GET /api/timeline
+    then: returns current_time, time_of_day, story_day, elapsed_hours
+    test: test_api_timeline
+  - id: AC-7
+    title: SVG renderer produces valid SVG
+    given: a world graph with locations and connections
+    when: calling render_svg()
+    then: returns valid SVG string with location circles, connection lines, character markers, time header
+    test: test_render_svg_produces_valid_svg
+  - id: AC-8
+    title: SVG export writes to file
+    given: a world graph
+    when: calling render_svg() with output_path
+    then: file created at path, contains valid SVG
+    test: test_render_svg_writes_file
+  - id: AC-9
+    title: CLI map command with --export-svg
+    given: a valid world directory
+    when: running niknovel map <path> --export-svg out.svg
+    then: SVG file created, clean exit
+    test: test_cli_map_export
+  - id: AC-10
+    title: Missing Flask gives user-friendly error
+    given: Flask not installed
+    when: running niknovel map <path>
+    then: error message says "Install with: pip install niknovel[map]"
+    test: test_cli_map_no_flask
+
+entities:
+  creates:
+    MapServer:
+      graph: WorldGraph
+      event_store: EventStore
+      world_clock: WorldClock
+      movement_engine: MovementEngine
+    SVGRenderer:
+      graph: WorldGraph
+      world_clock: WorldClock
+  requires: [WorldGraph, EventLog, WorldClock, MovementEngine]
+
+contracts:
+  api:
+    "GET /api/world":
+      res: { status: 200, body: { name: str, locations: list, connections: list, world_time: dict } }
+    "GET /api/entities":
+      res: { status: 200, body: { characters: list } }
+    "GET /api/location/<id>":
+      res: { status: 200, body: { id: str, name: str, description: str, characters: list, connections: list } }
+      err: [E404]
+    "GET /api/events":
+      res: { status: 200, body: { events: list } }
+    "GET /api/timeline":
+      res: { status: 200, body: { current_time: str, time_of_day: str, story_day: int, elapsed_hours: float } }
+
+must:
+  - "optional-dep: Flask is optional — core engine has no web dependency"
+  - "read-only: All API endpoints are read-only (no mutations via API)"
+  - "no-build-step: Frontend is vanilla JS + SVG in a single HTML file"
+never:
+  - "framework-dependency: No React/Vue/npm — single HTML file with inline JS"
+  - "mutation-api: No POST/PUT/DELETE endpoints"
+
+file_structure:
+  src/niknovel/map/:
+    - __init__.py
+    - server.py
+    - renderer.py
+    - templates/map.html
+  src/niknovel/cli/:
+    - map_cmd.py
+
+progress:
+  AC-1: done
+  AC-2: done
+  AC-3: done
+  AC-4: done
+  AC-5: done
+  AC-6: done
+  AC-7: done
+  AC-8: done
+  AC-9: done
+  AC-10: done

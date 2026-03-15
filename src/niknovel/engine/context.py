@@ -22,6 +22,8 @@ class AssembledContext:
     known_secrets: list[dict[str, object]]
     user_action: str
     narrative_directives: str = ""
+    world_time_context: str = ""
+    travel_context: str = ""
     token_count: int = 0
 
     def to_prompt(self) -> str:
@@ -49,6 +51,12 @@ class AssembledContext:
         sections.append("## Known Secrets\n" + ("\n".join(secret_lines) if secret_lines else "None"))
 
         sections.append(f"## Action\n{self.user_action}")
+
+        if self.world_time_context:
+            sections.append(f"## World Time\n{self.world_time_context}")
+
+        if self.travel_context:
+            sections.append(f"## Travel Context\n{self.travel_context}")
 
         if self.narrative_directives:
             sections.append(self.narrative_directives)

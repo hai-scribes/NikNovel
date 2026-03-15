@@ -24,6 +24,7 @@ _CHANGE_TO_EVENT: dict[str, EventType] = {
     "location_changed": EventType.LOCATION_CHANGED,
     "item_transferred": EventType.ITEM_TRANSFERRED,
     "scene_occurred": EventType.SCENE_OCCURRED,
+    "travel_delayed": EventType.TRAVEL_DELAYED,
 }
 
 
@@ -113,6 +114,20 @@ class StatePropagator:
                 raise PropagationError(
                     f"Location '{to_loc}' not found in graph"
                 )
+            # Verify path exists via CONNECTED_TO edges (only if connections exist)
+            from_loc = change.data.get("from_location", "")
+            if from_loc and to_loc:
+                from_str = str(from_loc)
+                to_str = str(to_loc)
+                if from_str != to_str:
+                    loc_sub = graph.location_subgraph()
+                    # Only enforce connectivity if the world has explicit connections
+                    if loc_sub.number_of_edges() > 0 and from_str in loc_sub and to_str in loc_sub:
+                        import networkx as nx
+                        if not nx.has_path(loc_sub, from_str, to_str):
+                            raise PropagationError(
+                                f"No path from '{from_str}' to '{to_str}' in location graph"
+                            )
 
     def _changes_to_events(self, changes: list[StateChange]) -> list[StoryEvent]:
         """Convert state changes to story events."""

@@ -1,1 +1,109 @@
-entities: {}
+entities:
+  Character:
+    spec_id: 1
+    spec_slug: "001-data-models"
+    status: done
+  Location:
+    spec_id: 1
+    spec_slug: "001-data-models"
+    status: done
+  Faction:
+    spec_id: 1
+    spec_slug: "001-data-models"
+    status: done
+  WorldEvent:
+    spec_id: 1
+    spec_slug: "001-data-models"
+    status: done
+  Item:
+    spec_id: 1
+    spec_slug: "001-data-models"
+    status: done
+  Secret:
+    spec_id: 1
+    spec_slug: "001-data-models"
+    status: done
+  Relationship:
+    spec_id: 1
+    spec_slug: "001-data-models"
+    status: done
+  WorldGraph:
+    spec_id: 2
+    spec_slug: "002-world-authoring"
+    status: done
+  EventLog:
+    spec_id: 3
+    spec_slug: "003-event-store"
+    status: done
+  EventSnapshot:
+    spec_id: 3
+    spec_slug: "003-event-store"
+    status: done
+  AssembledContext:
+    spec_id: 4
+    spec_slug: "004-context-assembly"
+    status: done
+  AIProvider:
+    spec_id: 5
+    spec_slug: "005-ai-provider"
+    status: done
+  GenerateResult:
+    spec_id: 5
+    spec_slug: "005-ai-provider"
+    status: done
+  StateChange:
+    spec_id: 6
+    spec_slug: "006-state-propagator"
+    status: done
+  QualityReport:
+    spec_id: 7
+    spec_slug: "007-quality-evaluator"
+    status: done
+  Connection:
+    spec_id: 9
+    spec_slug: "009-spatial-data--connections"
+    status: done
+  TravelState:
+    spec_id: 9
+    spec_slug: "009-spatial-data--connections"
+    status: done
+  TravelDelay:
+    spec_id: 9
+    spec_slug: "009-spatial-data--connections"
+    status: done
+  TravelStateRef:
+    spec_id: 9
+    spec_slug: "009-spatial-data--connections"
+    status: done
+  TimelineConfig:
+    spec_id: 10
+    spec_slug: "010-timeline-engine"
+    status: done
+  WorldTimeState:
+    spec_id: 10
+    spec_slug: "010-timeline-engine"
+    status: done
+  WorldClock:
+    spec_id: 10
+    spec_slug: "010-timeline-engine"
+    status: done
+  MovementEngine:
+    spec_id: 11
+    spec_slug: "011-movement-engine"
+    status: done
+  SegmentResult:
+    spec_id: 11
+    spec_slug: "011-movement-engine"
+    status: done
+  TravelContext:
+    spec_id: 11
+    spec_slug: "011-movement-engine"
+    status: done
+  MapServer:
+    spec_id: 12
+    spec_slug: "012-interactive-map--cli"
+    status: done
+  SVGRenderer:
+    spec_id: 12
+    spec_slug: "012-interactive-map--cli"
+    status: done

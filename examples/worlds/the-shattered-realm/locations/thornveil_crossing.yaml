@@ -10,3 +10,7 @@ region: The Thornveil
 connected_location_ids:
   - ashward_outpost
   - pale_reaches_hold
+x: 500.0
+y: 300.0
+terrain: forest_edge
+icon: waystation

@@ -9,6 +9,7 @@ from ruamel.yaml import YAML
 
 from niknovel.graph.store import WorldGraph
 from niknovel.models.character import Character
+from niknovel.models.connection import Connection
 from niknovel.models.event import WorldEvent
 from niknovel.models.faction import Faction
 from niknovel.models.location import Location
@@ -38,6 +39,12 @@ class WorldImporter:
 
         # 2. Locations (before characters, so we can check location refs)
         location_ids = self._import_locations(graph)
+
+        # 2b. Connections (explicit connection data with distances/travel hours)
+        self._import_connections(graph, location_ids)
+
+        # 2c. Auto-layout fallback for locations without coordinates
+        self._auto_layout(graph)
 
         # 3. Characters
         character_ids = self._import_characters(graph, location_ids, dangling_refs)
@@ -104,6 +111,10 @@ class WorldImporter:
                 name=loc.name,
                 description=loc.description,
                 region=loc.region,
+                x=loc.x,
+                y=loc.y,
+                terrain=loc.terrain,
+                icon=loc.icon,
             )
             location_ids.add(loc.id)
             self._all_node_ids.add(loc.id)
@@ -116,6 +127,83 @@ class WorldImporter:
                     graph.add_edge(loc.id, connected_id, edge_type="CONNECTED_TO")
 
         return location_ids
+
+    def _import_connections(self, graph: WorldGraph, location_ids: set[str]) -> None:
+        """Import connections.yaml with distances and travel hours."""
+        conn_file = self.world_dir / "connections.yaml"
+        if not conn_file.exists():
+            # Infer defaults from existing CONNECTED_TO edges
+            for u, v, data in list(graph.graph.edges(data=True)):
+                if data.get("edge_type") == "CONNECTED_TO":
+                    graph.graph.edges[u, v]["distance"] = 1.0
+                    graph.graph.edges[u, v]["travel_hours"] = 24.0
+            return
+
+        raw = self.yaml.load(conn_file)
+        if not raw or not isinstance(raw, list):
+            return
+
+        # Track which edges got explicit data
+        explicit_edges: set[tuple[str, str]] = set()
+
+        for conn_data in raw:
+            try:
+                conn = Connection(**conn_data)
+            except Exception as e:
+                raise ImportError(f"Validation error in connections.yaml: {e}") from e
+
+            if conn.from_location not in location_ids or conn.to_location not in location_ids:
+                continue
+
+            # Update or create forward edge
+            if not graph.has_edge(conn.from_location, conn.to_location):
+                graph.add_edge(
+                    conn.from_location, conn.to_location, edge_type="CONNECTED_TO",
+                )
+            graph.graph.edges[conn.from_location, conn.to_location]["distance"] = conn.distance
+            graph.graph.edges[conn.from_location, conn.to_location]["travel_hours"] = conn.travel_hours
+            graph.graph.edges[conn.from_location, conn.to_location]["terrain"] = conn.terrain
+            explicit_edges.add((conn.from_location, conn.to_location))
+
+            if conn.bidirectional:
+                if not graph.has_edge(conn.to_location, conn.from_location):
+                    graph.add_edge(
+                        conn.to_location, conn.from_location, edge_type="CONNECTED_TO",
+                    )
+                graph.graph.edges[conn.to_location, conn.from_location]["distance"] = conn.distance
+                graph.graph.edges[conn.to_location, conn.from_location]["travel_hours"] = conn.travel_hours
+                graph.graph.edges[conn.to_location, conn.from_location]["terrain"] = conn.terrain
+                explicit_edges.add((conn.to_location, conn.from_location))
+
+        # Fill defaults for edges without explicit connection data
+        for u, v, data in list(graph.graph.edges(data=True)):
+            if data.get("edge_type") == "CONNECTED_TO" and (u, v) not in explicit_edges:
+                graph.graph.edges[u, v].setdefault("distance", 1.0)
+                graph.graph.edges[u, v].setdefault("travel_hours", 24.0)
+
+    def _auto_layout(self, graph: WorldGraph) -> None:
+        """Auto-layout locations that have default (0,0) coordinates."""
+        import math
+
+        location_ids = graph.nodes_by_type("LOCATION")
+        if not location_ids:
+            return
+
+        # Check if any location needs auto-layout
+        needs_layout = [
+            lid for lid in location_ids
+            if graph.graph.nodes[lid].get("x", 0.0) == 0.0
+            and graph.graph.nodes[lid].get("y", 0.0) == 0.0
+        ]
+        if not needs_layout:
+            return
+
+        # Simple circular layout for locations without coordinates
+        n = len(needs_layout)
+        for i, lid in enumerate(sorted(needs_layout)):
+            angle = 2 * math.pi * i / n
+            graph.graph.nodes[lid]["x"] = 500.0 + 400.0 * math.cos(angle)
+            graph.graph.nodes[lid]["y"] = 500.0 + 400.0 * math.sin(angle)
 
     def _import_characters(
         self, graph: WorldGraph, location_ids: set[str], dangling_refs: list[str]
@@ -279,3 +367,8 @@ class WorldImporter:
             ],
         )
         graph.metadata["story_config"] = config.model_dump()
+
+        # Parse timeline config if present
+        timeline_data = data.get("timeline")
+        if timeline_data and isinstance(timeline_data, dict):
+            graph.metadata["timeline_config"] = dict(timeline_data)
