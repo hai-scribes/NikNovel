@@ -8,8 +8,10 @@ import click
 from niknovel.engine.config import create_provider_from_config
 from niknovel.engine.context import ContextAssembler
 from niknovel.engine.generator import StoryGenerator
+from niknovel.engine.narrative import NarrativeTracker
 from niknovel.events.store import EventStore
 from niknovel.graph.importer import WorldImporter
+from niknovel.models.narrative import StoryConfig
 
 
 @click.command()
@@ -36,9 +38,12 @@ def play_cmd(path: str) -> None:
             from niknovel.engine.mock import MockProvider
             provider = MockProvider(canned_prose="The scene unfolds before you...")
 
-        # Set up generator
+        # Set up generator and narrative tracker
         generator = StoryGenerator(provider)
         assembler = ContextAssembler(graph, event_store=event_store)
+        story_config_data = graph.metadata.get("story_config", {})
+        story_config = StoryConfig.model_validate(story_config_data)
+        tracker = NarrativeTracker(story_config, event_store)
 
         # Find first character and location
         characters = graph.nodes_by_type("CHARACTER")
@@ -65,8 +70,10 @@ def play_cmd(path: str) -> None:
                 location_id=current_location,
                 user_action=action,
             )
+            context.narrative_directives = tracker.get_prompt_directives()
             result = generator.generate_scene(context)
             click.echo(f"\n{result.prose}\n")
+            tracker.record_scene(result.prose, event_store)
 
     except SystemExit:
         raise

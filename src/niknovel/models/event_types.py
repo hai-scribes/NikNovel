@@ -19,6 +19,7 @@ class EventType(str, Enum):
     LOCATION_CHANGED = "location_changed"
     ITEM_TRANSFERRED = "item_transferred"
     EMOTIONAL_CHANGE = "emotional_change"
+    SCENE_CLASSIFIED = "scene_classified"
 
 
 class StoryEvent(BaseModel):

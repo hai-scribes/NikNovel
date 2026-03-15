@@ -45,4 +45,8 @@ class StoryGenerator:
             if voice:
                 lines.append(f"- {char.get('name', '')} speaks in a {voice} manner.")
 
+        if context.narrative_directives:
+            lines.append("")
+            lines.append(context.narrative_directives)
+
         return "\n".join(lines)

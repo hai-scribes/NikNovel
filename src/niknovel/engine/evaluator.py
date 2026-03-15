@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from niknovel.engine.consistency_checks import Finding, check_knowledge_leaks, check_location_consistency
-from niknovel.engine.structural_checks import check_dialogue_ratio, check_sensory_details, check_word_count
+from niknovel.engine.structural_checks import check_dialogue_ratio, check_pacing_variety, check_sensory_details, check_word_count, classify_scene_type
 from niknovel.graph.store import WorldGraph
 
 
@@ -24,7 +24,10 @@ class QualityEvaluator:
         self.graph = graph
 
     def evaluate(
-        self, prose: str, pov_character_id: str = ""
+        self,
+        prose: str,
+        pov_character_id: str = "",
+        recent_scene_types: list[str] | None = None,
     ) -> QualityReport:
         """Run all quality checks and return a report."""
         structural: list[Finding] = []
@@ -54,6 +57,17 @@ class QualityEvaluator:
                 severity="warning",
                 category="word_count",
             ))
+        # Pacing variety check
+        if recent_scene_types is not None:
+            current_type = classify_scene_type(prose)
+            pacing = check_pacing_variety(current_type, recent_scene_types)
+            if pacing.repetitive:
+                structural.append(Finding(
+                    description=pacing.suggestion,
+                    severity="warning",
+                    category="pacing_variety",
+                ))
+
         if word_count.above_maximum:
             structural.append(Finding(
                 description=f"Word count {word_count.word_count} exceeds maximum 800",

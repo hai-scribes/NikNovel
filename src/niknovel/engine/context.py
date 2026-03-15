@@ -21,6 +21,7 @@ class AssembledContext:
     recent_events: list[dict[str, object]]
     known_secrets: list[dict[str, object]]
     user_action: str
+    narrative_directives: str = ""
     token_count: int = 0
 
     def to_prompt(self) -> str:
@@ -48,6 +49,9 @@ class AssembledContext:
         sections.append("## Known Secrets\n" + ("\n".join(secret_lines) if secret_lines else "None"))
 
         sections.append(f"## Action\n{self.user_action}")
+
+        if self.narrative_directives:
+            sections.append(self.narrative_directives)
 
         prompt = "\n\n".join(sections)
         self.token_count = estimate_tokens(prompt)

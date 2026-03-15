@@ -12,6 +12,7 @@ from niknovel.models.character import Character
 from niknovel.models.event import WorldEvent
 from niknovel.models.faction import Faction
 from niknovel.models.location import Location
+from niknovel.models.narrative import ActBoundary, ForeshadowSeed, StoryConfig, TensionThread
 from niknovel.models.secret import Secret
 
 
@@ -49,6 +50,9 @@ class WorldImporter:
 
         # 6. Secrets
         self._import_secrets(graph, character_ids)
+
+        # 7. Story config (narrative structure)
+        self._import_story_config(graph)
 
         # Warn about dangling references
         for ref in dangling_refs:
@@ -247,3 +251,31 @@ class WorldImporter:
             for char_id in secret.known_by:
                 if char_id in character_ids:
                     graph.add_edge(char_id, secret.id, edge_type="KNOWS")
+
+    def _import_story_config(self, graph: WorldGraph) -> None:
+        """Import story.yaml as narrative structure config."""
+        story_file = self.world_dir / "story.yaml"
+        if not story_file.exists():
+            graph.metadata["story_config"] = StoryConfig().model_dump()
+            return
+
+        data = self.yaml.load(story_file)
+        if data is None:
+            graph.metadata["story_config"] = StoryConfig().model_dump()
+            return
+
+        structure = data.get("structure", {})
+        config = StoryConfig(
+            total_acts=structure.get("acts", 3),
+            act_boundaries=[
+                ActBoundary(**b) for b in structure.get("act_boundaries", [])
+            ],
+            themes=data.get("themes", []),
+            foreshadowing=[
+                ForeshadowSeed(**f) for f in data.get("foreshadowing", [])
+            ],
+            tensions=[
+                TensionThread(**t) for t in data.get("tensions", [])
+            ],
+        )
+        graph.metadata["story_config"] = config.model_dump()

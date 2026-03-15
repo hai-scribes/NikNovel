@@ -70,6 +70,52 @@ def check_sensory_details(prose: str) -> SensoryResult:
     return SensoryResult(sensory_types=found, missing_modalities=missing)
 
 
+@dataclass
+class PacingResult:
+    """Result of pacing variety check."""
+    repetitive: bool
+    suggestion: str = ""
+
+
+# Scene type keyword lists
+SCENE_TYPE_KEYWORDS: dict[str, list[str]] = {
+    "action": ["fight", "sword", "ran", "chase", "attack", "dodge", "clash", "battle", "flee", "struck", "charged"],
+    "dialogue": ["said", "asked", "replied", "whispered", "shouted", "spoke", "told", "answered", "murmured"],
+    "introspection": ["thought", "wondered", "remembered", "realized", "felt", "reflected", "pondered", "recalled"],
+    "revelation": ["discovered", "revealed", "truth", "secret", "learned", "understood", "uncovered"],
+    "transition": ["traveled", "arrived", "journeyed", "dawn", "morning", "later", "passed", "departed"],
+}
+
+
+def classify_scene_type(prose: str) -> str:
+    """Classify a scene by counting keyword matches. Returns the dominant type."""
+    prose_lower = prose.lower()
+    counts: dict[str, int] = {}
+    for scene_type, keywords in SCENE_TYPE_KEYWORDS.items():
+        counts[scene_type] = sum(1 for kw in keywords if kw in prose_lower)
+
+    best = max(counts, key=lambda k: counts[k])
+    if counts[best] == 0:
+        return "transition"
+    return best
+
+
+def check_pacing_variety(current_type: str, recent_types: list[str]) -> PacingResult:
+    """Warn if the last 3+ scenes (including current) are the same type."""
+    streak = [current_type]
+    for t in reversed(recent_types):
+        if t == current_type:
+            streak.append(t)
+        else:
+            break
+    if len(streak) >= 3:
+        return PacingResult(
+            repetitive=True,
+            suggestion=f"Last {len(streak)} scenes are all {current_type} — vary with a different scene type.",
+        )
+    return PacingResult(repetitive=False)
+
+
 def check_word_count(prose: str, min_words: int = 200, max_words: int = 800) -> WordCountResult:
     """Check word count is within acceptable range."""
     count = len(prose.split())
