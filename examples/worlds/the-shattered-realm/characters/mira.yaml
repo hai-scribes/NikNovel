@@ -1,0 +1,17 @@
+id: mira
+name: Mira Thornweaver
+traits:
+  - perceptive
+  - sardonic
+  - quietly compassionate
+emotional_state: watchful
+location_id: thornveil_crossing
+backstory: >
+  A healer and hedge-mage from the Thornveil who can read the wild magic
+  currents the way sailors read wind. She emerged from the forest after the
+  Sundering to trade medicines for news, and has become the only reliable
+  messenger between the isolated regions. She trusts patterns more than people.
+goals:
+  - map the weakening storm patterns to predict when the barriers will fall
+  - find her missing brother who vanished during the Sundering
+voice_style: dry humor, precise word choice, occasionally lapses into botanical metaphors

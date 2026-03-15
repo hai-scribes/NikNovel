@@ -1,0 +1,12 @@
+id: thornveil_crossing
+name: Thornveil Crossing
+description: >
+  A waystation at the edge of the Thornveil forest where the tree line meets
+  the Ashward's scorched earth. Half trading post, half infirmary — Mira runs
+  it as neutral ground. Herbs hang drying from every beam. The border between
+  dead land and living forest is knife-sharp here, as if the trees decided
+  exactly where to stop.
+region: The Thornveil
+connected_location_ids:
+  - ashward_outpost
+  - pale_reaches_hold

@@ -1,0 +1,49 @@
+structure:
+  acts: 3
+  act_boundaries:
+    - act: 1
+      ends_after_scene: 12
+      goal: Establish the three factions and the stakes of reunification
+    - act: 2
+      ends_after_scene: 30
+      goal: Escalate conflict between alliance and court as storms fade
+    - act: 3
+      ends_after_scene: 42
+      goal: Reveal the Sundering's true cause and resolve the power struggle
+
+themes:
+  - the cost of leadership
+  - whether broken things can be made whole
+  - truth vs. convenient lies
+
+foreshadowing:
+  - id: scar-glow
+    description: Kael's scar glows near wild magic — foreshadows his presence at the Sundering
+    urgency: high
+  - id: deep-fractures
+    description: Something moves in the fractures where the land broke
+    urgency: medium
+  - id: missing-brother
+    description: Mira's brother vanished but left no body
+    urgency: low
+
+tensions:
+  - id: throne-claim
+    description: Who will rule when the storms fall — Kael's alliance or Voss's court?
+    conflict_type: man_vs_man
+    characters:
+      - kael
+      - voss
+    intensity: 0.7
+  - id: sundering-truth
+    description: The suppressed truth about what caused the cataclysm
+    conflict_type: man_vs_self
+    characters:
+      - kael
+    intensity: 0.5
+  - id: brother-search
+    description: Mira's search for her transformed brother
+    conflict_type: man_vs_nature
+    characters:
+      - mira
+    intensity: 0.4

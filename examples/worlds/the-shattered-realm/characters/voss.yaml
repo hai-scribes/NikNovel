@@ -1,0 +1,18 @@
+id: voss
+name: Warlord Voss
+traits:
+  - charismatic
+  - ruthless
+  - strategically patient
+emotional_state: calculating
+location_id: pale_reaches_hold
+backstory: >
+  A minor lord before the Sundering who seized control of the Pale Reaches
+  in the chaos. He rules the coast through a combination of charm, trade
+  monopolies, and quiet intimidation. He has been stockpiling weapons and
+  recruiting sellswords, waiting for the storms to drop. He sees the
+  coming reunification as his chance to claim the empty throne.
+goals:
+  - claim the throne when the storms fall
+  - keep Kael's alliance from gaining strength
+voice_style: eloquent, persuasive, uses "we" and "our" to make commands feel collaborative

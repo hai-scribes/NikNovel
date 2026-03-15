@@ -1,0 +1,40 @@
+- id: the_sundering
+  type: cataclysm
+  description: >
+    A magical explosion at the heart of the capital shattered the kingdom.
+    Wild magic storms rose in the aftermath, cutting regions off from each other.
+    Thousands died. The king and most of the court were lost.
+  timestamp: "2023-01-15T00:00:00Z"
+  participant_ids:
+    - kael
+  location_id: ashward_outpost
+  consequences:
+    - kingdom fractured into isolated regions
+    - Kael scarred by wild magic
+    - royal line extinguished
+
+- id: voss_seizes_coast
+  type: political
+  description: >
+    In the months after the Sundering, Voss consolidated control of the Pale
+    Reaches by securing the only working port and controlling food distribution.
+  timestamp: "2023-04-01T00:00:00Z"
+  participant_ids:
+    - voss
+  location_id: pale_reaches_hold
+  consequences:
+    - Voss becomes de facto ruler of the coast
+    - coastal settlements dependent on his trade network
+
+- id: storms_weaken
+  type: natural
+  description: >
+    Mira detects the first measurable weakening in the wild magic storms.
+    Travel between regions, previously suicidal, becomes merely dangerous.
+  timestamp: "2025-11-01T00:00:00Z"
+  participant_ids:
+    - mira
+  location_id: thornveil_crossing
+  consequences:
+    - inter-region contact resumes
+    - political tensions resurface

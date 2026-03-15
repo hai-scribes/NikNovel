@@ -1,0 +1,10 @@
+id: pale_reaches_hold
+name: The Pale Reaches Hold
+description: >
+  A fortress carved into the white chalk cliffs above the harbor. Voss rules
+  from the upper galleries where salt wind pours through open archways. Below,
+  the docks bustle with fishing boats and trade vessels — the only functioning
+  port left in the realm. The hold controls who eats and who starves.
+region: The Pale Reaches
+connected_location_ids:
+  - thornveil_crossing

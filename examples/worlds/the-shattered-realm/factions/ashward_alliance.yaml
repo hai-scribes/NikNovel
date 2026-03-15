@@ -1,0 +1,11 @@
+id: ashward_alliance
+name: The Ashward Alliance
+description: >
+  A loose coalition of refugee settlements in the scorched plains, held together
+  by Kael's reputation and the shared memory of what was lost. They survive on
+  scavenging, subsistence farming in reclaimed soil, and sheer stubbornness.
+member_ids:
+  - kael
+goals:
+  - unite the regions peacefully before warlords fill the power vacuum
+  - rebuild infrastructure connecting the settlements

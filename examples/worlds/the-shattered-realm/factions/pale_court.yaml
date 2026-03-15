@@ -1,0 +1,11 @@
+id: pale_court
+name: The Pale Court
+description: >
+  Voss's inner circle of merchants, sellsword captains, and opportunistic
+  minor nobles. They control coastal trade and use economic leverage to
+  extend influence inland. Loyalty is bought, not earned.
+member_ids:
+  - voss
+goals:
+  - install Voss on the throne through diplomacy or force
+  - monopolize trade routes as the storms recede

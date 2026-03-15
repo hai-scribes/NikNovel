@@ -1,0 +1,11 @@
+id: ashward_outpost
+name: The Ashward Outpost
+description: >
+  A settlement built from the ruins of the old capital's outer wall. Smoke-stained
+  stone buildings ring a central courtyard where refugees gather for news and
+  rations. The air smells of char and iron. Beyond the walls, the Ashward stretches
+  in every direction — miles of scorched earth punctuated by glass craters where
+  wild magic struck.
+region: The Ashward
+connected_location_ids:
+  - thornveil_crossing

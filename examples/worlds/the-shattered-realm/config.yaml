@@ -1,0 +1,6 @@
+ai_provider: anthropic_api
+style: literary fantasy with grounded dialogue
+pov: third person limited
+anthropic:
+  model: claude-sonnet-4-20250514
+  temperature: 0.85

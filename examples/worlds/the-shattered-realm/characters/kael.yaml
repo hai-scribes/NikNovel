@@ -1,0 +1,17 @@
+id: kael
+name: Kael Ashborn
+traits:
+  - pragmatic
+  - haunted
+  - fiercely protective
+emotional_state: guarded
+location_id: ashward_outpost
+backstory: >
+  Former captain of the royal guard who survived the Sundering at ground zero.
+  The blast left a scar across his face that glows faintly near sources of wild
+  magic. He spent three years keeping refugees alive in the Ashward, building
+  the Outpost from rubble. He blames himself for failing to protect the king.
+goals:
+  - unite the scattered settlements before the storms vanish and old warlords return
+  - discover what caused the Sundering
+voice_style: terse, avoids sentiment, speaks in short declarative sentences

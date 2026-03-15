@@ -1,0 +1,11 @@
+name: The Shattered Realm
+era: post-cataclysm fantasy
+description: >
+  A once-unified kingdom torn apart by the Sundering — a magical catastrophe
+  that fractured the land into isolated regions separated by wild magic storms.
+  Three years later, the storms are weakening. Old alliances stir. Old grudges
+  sharpen. And something moves in the deep fractures where the land broke.
+regions:
+  - The Ashward (scorched plains around the capital ruins)
+  - The Thornveil (dense forest untouched by the Sundering)
+  - The Pale Reaches (coastal cliffs and fishing villages)
